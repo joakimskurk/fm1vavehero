@@ -7,13 +7,16 @@ twice its size, and what VaveHero is. web/make_site.py puts it in the site; web/
   python3 web/make_og.py [SPLASH.png] [OUT.png]
 
 SPLASH is a 240 x 240 picture of the firmware's title screen from the host build (tests/run_host.sh), by default
-docs/screens/fw-splash.png. Its top row (FX DEMO and the version) is left out. The text is set in Inter
+docs/screens/fw-splash.png. Its top row (FX DEMO and the version) is left out, and the row under it is the splash art's
+own (web/make_card.py, without_top_row: the words' outline reaches into it). The text is set in Inter
 (/usr/share/fonts/opentype/inter, or INTER_DIR)."""
 import os
 import sys
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
+
+from make_card import without_top_row
 
 ROOT = Path(__file__).resolve().parent.parent
 W, H = 1200, 630
@@ -51,7 +54,7 @@ def main(splash, out):
     sp = Image.open(splash).convert("RGB")
     if sp.size != (240, 240):
         raise SystemExit(f"{splash}: {sp.size[0]} x {sp.size[1]}, not the screen's 240 x 240")
-    sp = sp.crop((0, TOP, 240, 240)).resize((480, 2 * (240 - TOP)), Image.NEAREST)
+    sp = without_top_row(sp).crop((0, TOP, 240, 240)).resize((480, 2 * (240 - TOP)), Image.NEAREST)
     x0, y0 = 64, (H - sp.size[1]) // 2
     d = ImageDraw.Draw(img)
     d.rectangle((x0 - 3, y0 - 3, x0 + sp.size[0] + 2, y0 + sp.size[1] + 2), outline=LINE, width=3)
