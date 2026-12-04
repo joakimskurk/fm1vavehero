@@ -1,0 +1,231 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-only
+     VaveHero's cheat sheet: every button, knob and rule on one page (web/make_site.py puts it on the site as
+     cheat.html; fmhub.json's "cheat" links it). It follows firmware/src/vavehero.c and kf_game.h: change it with them. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VaveHero cheat sheet</title>
+<meta name="description" content="VaveHero's cheat sheet: the keys, the buttons and knobs on every screen, the scoring, and the browser version's keys.">
+<link rel="canonical" href="https://joakimskurk.github.io/fm1vavehero/cheat.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="VaveHero">
+<meta property="og:title" content="VaveHero cheat sheet">
+<meta property="og:description" content="The keys, the buttons and knobs on every screen, the scoring, and the browser version's keys.">
+<meta property="og:url" content="https://joakimskurk.github.io/fm1vavehero/cheat.html">
+<meta property="og:image" content="https://joakimskurk.github.io/fm1vavehero/screens/og.png">
+<meta name="theme-color" content="#0c041e">
+<link rel="icon" href="screens/logo.png">
+<style>
+  :root { --bg: #0c041e; --panel: #1d0d38; --line: #47226f; --fg: #f4eefa; --dim: #a58ccc;
+          --neon: #ff4fd8; --cyan: #5fe3ff; --amber: #ffb347; --good: #6ee7a0;
+          --key: #f4eefa; --keyline: #47226f; --black: #12061f; }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; background: var(--bg); }
+  body { margin: 0; color: var(--fg); background: linear-gradient(#07021a, #2a0c50 420px, var(--bg) 1100px) no-repeat var(--bg);
+         font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 28px 16px 48px; }
+  a { color: var(--cyan); }
+  header { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; margin: 0 0 6px; }
+  header img { width: 220px; max-width: 60%; height: auto; display: block; }
+  header h1 { margin: 0; font-size: 26px; line-height: 1.1; color: var(--neon); letter-spacing: .03em; }
+  header p { margin: 4px 0 0; color: var(--dim); }
+  nav { margin: 0 0 8px; font-size: 14px; color: var(--dim); }
+  h2 { font-size: 19px; line-height: 1.2; margin: 30px 0 10px; color: var(--neon); letter-spacing: .02em; }
+  h3 { font-size: 15px; margin: 0 0 6px; color: var(--amber); letter-spacing: .04em; text-transform: uppercase; }
+  .kbs { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  figure { margin: 0; background: var(--panel); border: 1px solid var(--line); padding: 12px 12px 8px; }
+  figcaption { color: var(--dim); font-size: 13px; margin: 6px 0 0; }
+  figcaption b { color: var(--fg); }
+  svg { display: block; width: 100%; height: auto; }
+  svg .w { fill: var(--key); stroke: var(--keyline); stroke-width: 1.5; }
+  svg .b { fill: var(--black); stroke: var(--keyline); stroke-width: 1; }
+  svg .ln { font: 700 18px/1 inherit; font-family: inherit; fill: #12061f; text-anchor: middle; }
+  svg .nm { font: 13px/1 inherit; font-family: inherit; fill: var(--dim); text-anchor: middle; }
+  .note { margin: 10px 0 0; color: var(--dim); font-size: 14px; }
+  .note b { color: var(--fg); }
+  .cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; align-items: start; }
+  .col { display: grid; gap: 14px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-top: 3px solid var(--neon); padding: 12px 14px 10px; }
+  table { border-collapse: collapse; width: 100%; }
+  td { border-top: 1px solid var(--line); padding: 5px 8px 5px 0; vertical-align: top; }
+  tr:first-child td { border-top: 0; }
+  td:first-child { white-space: nowrap; font-weight: 700; color: var(--cyan); padding-right: 12px; width: 1%; }
+  kbd { display: inline-block; min-width: 1.6em; padding: 0 5px; border: 1px solid var(--line); border-bottom-width: 2px;
+        background: var(--bg); color: var(--fg); font: 700 13px/1.5 ui-monospace, Menlo, Consolas, monospace; text-align: center; }
+  .judges { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 0 0 12px; }
+  .judge { background: var(--panel); border: 1px solid var(--line); padding: 8px 10px; }
+  .judge b { display: block; font-size: 17px; letter-spacing: .04em; }
+  .judge span { display: block; color: var(--dim); font-size: 13px; }
+  .p b { color: var(--good); } .g b { color: var(--cyan); } .o b { color: var(--amber); } .m b { color: #ff6b5a; }
+  .grades { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0 0; }
+  .grades span { background: var(--panel); border: 1px solid var(--line); padding: 3px 10px; }
+  .grades b { color: var(--amber); }
+  footer { margin: 34px 0 0; color: var(--dim); font-size: 13px; }
+  @media (max-width: 860px) { .cols { grid-template-columns: 1fr 1fr; } .cols .col:first-child { grid-column: 1 / -1; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); align-items: start; } }
+  @media (max-width: 700px) { .kbs, .cols { grid-template-columns: 1fr; } .judges { grid-template-columns: 1fr 1fr; } }
+  @media print {
+    :root { --bg: #fff; --panel: #fff; --line: #bbb; --fg: #111; --dim: #555; --neon: #b0168f; --cyan: #0a6f8a;
+            --amber: #9a5a00; --good: #0a7a3a; --key: #fff; --keyline: #888; --black: #222; }
+    body { background: #fff; font-size: 12px; }
+    main { max-width: none; padding: 0; }
+    header img { width: 160px; }
+    nav, footer .web { display: none; }
+    h2 { margin: 16px 0 6px; font-size: 15px; }
+    .card, figure, .judge { break-inside: avoid; }
+    .kbs { grid-template-columns: 1fr 1fr; } .judges { grid-template-columns: repeat(4, 1fr); }
+    .cols, .grid { grid-template-columns: repeat(3, 1fr); gap: 8px; } .col { gap: 8px; }
+    .cols .col:first-child { grid-column: auto; grid-template-columns: 1fr; }
+    .card { padding: 8px 10px 6px; } td { padding: 3px 6px 3px 0; } figure { padding: 8px 8px 4px; }
+    a { color: inherit; text-decoration: none; }
+  }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <img src="screens/logo.png" alt="VaveHero">
+  <div><h1>Cheat sheet</h1><p>VaveHero on the M-VAVE FM-1: the keys, the buttons, the scoring.</p></div>
+</header>
+<nav><a href="./">Install it</a> · <a href="play.html">Play it in the browser</a> · <a href="https://github.com/joakimskurk/fm1vavehero">GitHub</a></nav>
+
+<h2>The keys</h2>
+<div class="kbs">
+  <figure>
+    <svg viewBox="0 0 642 176" role="img" aria-label="The FM-1 keyboard, F3 to G5: lanes 1 to 8 on the white keys C4 to C5"><rect class="w" x="1" y="1" width="38" height="150" rx="4"/><text class="nm" x="20.0" y="170">F3</text><rect class="w" x="41" y="1" width="38" height="150" rx="4"/><rect class="w" x="81" y="1" width="38" height="150" rx="4"/><rect class="w" x="121" y="1" width="38" height="150" rx="4"/><rect class="w" x="161" y="1" width="38" height="150" rx="4"/><rect x="164" y="98" width="32" height="48" rx="3" fill="#2ee6c8"/><text class="ln" x="180.0" y="134">1</text><text class="nm" x="180.0" y="170">C4</text><rect class="w" x="201" y="1" width="38" height="150" rx="4"/><rect x="204" y="98" width="32" height="48" rx="3" fill="#3fc1ff"/><text class="ln" x="220.0" y="134">2</text><rect class="w" x="241" y="1" width="38" height="150" rx="4"/><rect x="244" y="98" width="32" height="48" rx="3" fill="#5b9bff"/><text class="ln" x="260.0" y="134">3</text><rect class="w" x="281" y="1" width="38" height="150" rx="4"/><rect x="284" y="98" width="32" height="48" rx="3" fill="#8b7dff"/><text class="ln" x="300.0" y="134">4</text><text class="nm" x="300.0" y="170">F4</text><rect class="w" x="321" y="1" width="38" height="150" rx="4"/><rect x="324" y="98" width="32" height="48" rx="3" fill="#b86cff"/><text class="ln" x="340.0" y="134">5</text><rect class="w" x="361" y="1" width="38" height="150" rx="4"/><rect x="364" y="98" width="32" height="48" rx="3" fill="#ff5fc8"/><text class="ln" x="380.0" y="134">6</text><rect class="w" x="401" y="1" width="38" height="150" rx="4"/><rect x="404" y="98" width="32" height="48" rx="3" fill="#ff7a59"/><text class="ln" x="420.0" y="134">7</text><rect class="w" x="441" y="1" width="38" height="150" rx="4"/><rect x="444" y="98" width="32" height="48" rx="3" fill="#ffb43d"/><text class="ln" x="460.0" y="134">8</text><text class="nm" x="460.0" y="170">C5</text><rect class="w" x="481" y="1" width="38" height="150" rx="4"/><rect class="w" x="521" y="1" width="38" height="150" rx="4"/><rect class="w" x="561" y="1" width="38" height="150" rx="4"/><text class="nm" x="580.0" y="170">F5</text><rect class="w" x="601" y="1" width="38" height="150" rx="4"/><text class="nm" x="620.0" y="170">G5</text><rect class="b" x="28.0" y="1" width="24" height="90" rx="3"/><rect class="b" x="68.0" y="1" width="24" height="90" rx="3"/><rect class="b" x="108.0" y="1" width="24" height="90" rx="3"/><rect class="b" x="188.0" y="1" width="24" height="90" rx="3"/><rect class="b" x="228.0" y="1" width="24" height="90" rx="3"/><rect class="b" x="308.0" y="1" width="24" height="90" rx="3"/><rect class="b" x="348.0" y="1" width="24" height="90" rx="3"/><rect class="b" x="388.0" y="1" width="24" height="90" rx="3"/><rect class="b" x="468.0" y="1" width="24" height="90" rx="3"/><rect class="b" x="508.0" y="1" width="24" height="90" rx="3"/><rect class="b" x="588.0" y="1" width="24" height="90" rx="3"/></svg>
+    <figcaption><b>The eight lanes</b> are the white keys C4 to C5, left to right.</figcaption>
+  </figure>
+  <figure>
+    <svg viewBox="0 0 642 176" role="img" aria-label="SPREAD: lanes 1 to 8 on every other white key, F3 A3 C4 E4 G4 B4 D5 F5"><rect class="w" x="1" y="1" width="38" height="150" rx="4"/><rect x="4" y="98" width="32" height="48" rx="3" fill="#2ee6c8"/><text class="ln" x="20.0" y="134">1</text><text class="nm" x="20.0" y="170">F3</text><rect class="w" x="41" y="1" width="38" height="150" rx="4"/><rect class="w" x="81" y="1" width="38" height="150" rx="4"/><rect x="84" y="98" width="32" height="48" rx="3" fill="#3fc1ff"/><text class="ln" x="100.0" y="134">2</text><rect class="w" x="121" y="1" width="38" height="150" rx="4"/><rect class="w" x="161" y="1" width="38" height="150" rx="4"/><rect x="164" y="98" width="32" height="48" rx="3" fill="#5b9bff"/><text class="ln" x="180.0" y="134">3</text><text class="nm" x="180.0" y="170">C4</text><rect class="w" x="201" y="1" width="38" height="150" rx="4"/><rect class="w" x="241" y="1" width="38" height="150" rx="4"/><rect x="244" y="98" width="32" height="48" rx="3" fill="#8b7dff"/><text class="ln" x="260.0" y="134">4</text><rect class="w" x="281" y="1" width="38" height="150" rx="4"/><text class="nm" x="300.0" y="170">F4</text><rect class="w" x="321" y="1" width="38" height="150" rx="4"/><rect x="324" y="98" width="32" height="48" rx="3" fill="#b86cff"/><text class="ln" x="340.0" y="134">5</text><rect class="w" x="361" y="1" width="38" height="150" rx="4"/><rect class="w" x="401" y="1" width="38" height="150" rx="4"/><rect x="404" y="98" width="32" height="48" rx="3" fill="#ff5fc8"/><text class="ln" x="420.0" y="134">6</text><rect class="w" x="441" y="1" width="38" height="150" rx="4"/><text class="nm" x="460.0" y="170">C5</text><rect class="w" x="481" y="1" width="38" height="150" rx="4"/><rect x="484" y="98" width="32" height="48" rx="3" fill="#ff7a59"/><text class="ln" x="500.0" y="134">7</text><rect class="w" x="521" y="1" width="38" height="150" rx="4"/><rect class="w" x="561" y="1" width="38" height="150" rx="4"/><rect x="564" y="98" width="32" height="48" rx="3" fill="#ffb43d"/><text class="ln" x="580.0" y="134">8</text><text class="nm" x="580.0" y="170">F5</text><rect class="w" x="601" y="1" width="38" height="150" rx="4"/><text class="nm" x="620.0" y="170">G5</text><rect class="b" x="28.0" y="1" width="24" height="90" rx="3"/><rect class="b" x="68.0" y="1" width="24" height="90" rx="3"/><rect class="b" x="108.0" y="1" width="24" height="90" rx="3"/><rect class="b" x="188.0" y="1" width="24" height="90" rx="3"/><rect class="b" x="228.0" y="1" width="24" height="90" rx="3"/><rect class="b" x="308.0" y="1" width="24" height="90" rx="3"/><rect class="b" x="348.0" y="1" width="24" height="90" rx="3"/><rect class="b" x="388.0" y="1" width="24" height="90" rx="3"/><rect class="b" x="468.0" y="1" width="24" height="90" rx="3"/><rect class="b" x="508.0" y="1" width="24" height="90" rx="3"/><rect class="b" x="588.0" y="1" width="24" height="90" rx="3"/></svg>
+    <figcaption><b>SPREAD</b> (GLO): every other white key, F3 to F5, for big fingers.</figcaption>
+  </figure>
+</div>
+<p class="note"><b>The key LEDs</b> show the lanes' keys and light up the notes coming next. <b>KNOB 1</b> on the
+song list moves the eight keys up to 4 white keys left or right (KEYS). On EASY any octave of the right note counts;
+from MED on the octave must be right too, so press OCT− or OCT+ when the song changes octave.</p>
+
+<h2>Buttons and knobs</h2>
+<div class="cols">
+  <div class="col">
+    <div class="card">
+      <h3>Title screen</h3>
+      <table>
+        <tr><td>PLAY</td><td>The song list.</td></tr>
+        <tr><td>FX</td><td>A demo: the game plays itself. PLAY or HOME ends it.</td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <h3>Results</h3>
+      <table>
+        <tr><td>PLAY</td><td>The same song again.</td></tr>
+        <tr><td>HOME</td><td>The song list.</td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <h3>FREE SOLO</h3>
+      <table>
+        <tr><td>Any key</td><td>Where the highway lights up, every key is yours: play what you like. Nothing is judged.</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="col">
+    <div class="card">
+      <h3>Song list</h3>
+      <table>
+        <tr><td>SELECT</td><td>Pick a song. Each has its own level, EASY to EXP. The last row is MIDI MODE.</td></tr>
+        <tr><td>PLAY</td><td>Start. A bar of hi-hat counts you in.</td></tr>
+        <tr><td>KNOB 1</td><td>KEYS: move the lanes' keys, up to 4 white keys either way.</td></tr>
+        <tr><td>KNOB 2</td><td>TONE: your sound. SONG, SYN LEAD, BELL EP, BRASS, GLASS, FUZZ.</td></tr>
+        <tr><td>KNOB 3</td><td>SPEED, 50 to 100 %. Below 100 % is PRACTICE: the result is not kept.</td></tr>
+        <tr><td>KNOB 4</td><td>MIX: you and the band.</td></tr>
+        <tr><td>ALGORITHM</td><td>GRIT: how dirty the sound is.</td></tr>
+        <tr><td>GLO</td><td>SPREAD on or off.</td></tr>
+        <tr><td>SEQ</td><td>AUTO: the song plays itself (not kept).</td></tr>
+        <tr><td>HOME</td><td>Back to the title screen.</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="col">
+    <div class="card">
+      <h3>In a song</h3>
+      <table>
+        <tr><td>White keys</td><td>Play the notes as they reach the line. The buttons on the line light up as you press.</td></tr>
+        <tr><td>OCT− OCT+</td><td>When the song changes octave.</td></tr>
+        <tr><td>FX</td><td>OP BOOST, when all six OPs are lit.</td></tr>
+        <tr><td>PLAY</td><td>Pause, and on again.</td></tr>
+        <tr><td>HOME</td><td>Quit the song.</td></tr>
+        <tr><td>KNOB 2</td><td>TONE.</td></tr>
+        <tr><td>KNOB 3</td><td>NOTE SPEED: 0.75×, 1×, 1.25× or 1.5×.</td></tr>
+        <tr><td>KNOB 4</td><td>MIX.</td></tr>
+        <tr><td>GLO</td><td>SPREAD on or off, in the middle of a song too.</td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <h3>MIDI MODE</h3>
+      <table>
+        <tr><td>MIDI</td><td>The FM-1 as a sound module for your DAW: a part on each channel. The keys play channel 1 and send it out.</td></tr>
+        <tr><td>OCT− OCT+</td><td>The keys' octave.</td></tr>
+        <tr><td>HOME</td><td>Back to the song list.</td></tr>
+      </table>
+    </div>
+  </div>
+</div>
+
+<h2>Scoring</h2>
+<div class="judges">
+  <div class="judge p"><b>PERFECT</b><span>within 35 ms · 100</span></div>
+  <div class="judge g"><b>GREAT</b><span>within 70 ms · 70</span></div>
+  <div class="judge o"><b>GOOD</b><span>within 110 ms · 40</span></div>
+  <div class="judge m"><b>MISS</b><span>not played in time</span></div>
+</div>
+<div class="grid">
+  <div class="card">
+    <h3>Combo</h3>
+    <table>
+      <tr><td>×2 ×3 ×4</td><td>Points times 2 from a combo of 10, 3 from 20, 4 from 30.</td></tr>
+      <tr><td>Miss</td><td>A miss or a wrong key ends the combo.</td></tr>
+      <tr><td>Holds</td><td>Keep a long note down to its end: up to 50 more.</td></tr>
+      <tr><td>OCT</td><td>An octave change on time (within 220 ms): 50, and the combo goes on.</td></tr>
+    </table>
+  </div>
+  <div class="card">
+    <h3>OP BOOST</h3>
+    <table>
+      <tr><td>OPs</td><td>Play a marked phrase without a miss: two of the six OPs light up.</td></tr>
+      <tr><td>FX</td><td>All six lit: press FX for 16 beats of double points.</td></tr>
+    </table>
+  </div>
+  <div class="card">
+    <h3>Grade</h3>
+    <table>
+      <tr><td>Accuracy</td><td>PERFECT and OCT count 100 %, GREAT 70 %, GOOD 40 %.</td></tr>
+      <tr><td>Best</td><td>Kept for each song, at 100 % speed and without AUTO.</td></tr>
+    </table>
+    <div class="grades"><span><b>S</b> 97 %</span><span><b>A</b> 90 %</span><span><b>B</b> 80 %</span><span><b>C</b> 70 %</span><span><b>D</b> below</span></div>
+  </div>
+</div>
+
+<h2>In the browser</h2>
+<div class="card">
+  <table>
+    <tr><td><kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> <kbd>F</kbd> <kbd>G</kbd> <kbd>H</kbd> <kbd>J</kbd> <kbd>K</kbd></td><td>The eight lanes. A MIDI keyboard works too, in Chrome and Edge.</td></tr>
+    <tr><td><kbd>Z</kbd> <kbd>X</kbd></td><td>OCT− and OCT+.</td></tr>
+    <tr><td><kbd>Space</kbd></td><td>FX.</td></tr>
+    <tr><td><kbd>Enter</kbd> <kbd>Esc</kbd></td><td>PLAY and HOME.</td></tr>
+    <tr><td><kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd></td><td>SELECT, and KNOB 1 (KEYS).</td></tr>
+    <tr><td><kbd>1</kbd>–<kbd>6</kbd></td><td>KNOB 2, 3 and 4, down and up.</td></tr>
+    <tr><td><kbd>Q</kbd> <kbd>W</kbd> <kbd>M</kbd></td><td>GLO (SPREAD), SEQ (AUTO), MIDI MODE.</td></tr>
+  </table>
+</div>
+
+<footer>
+  VaveHero is free firmware under the GPL-3.0, not made by M-VAVE.
+  <span class="web"><a href="./">Install it</a> · <a href="play.html">Play it in the browser</a> ·
+  <a href="https://github.com/joakimskurk/fm1vavehero">GitHub</a> ·
+  <a href="https://thefirmwarehub.com/firmware/vavehero/">The Firmware Hub</a></span>
+</footer>
+</main>
+</body>
+</html>

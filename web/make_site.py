@@ -7,7 +7,9 @@
   firmware/vavehero-VER.fwsc    the package the page installs (its SHA-256 in the page: a damaged download is
                                 never offered)
   play.html                     the reference (reference/vavehero.html): the game in the browser, no FM-1 needed
+  cheat.html                    the cheat sheet (web/cheat.html): the keys, the buttons, the scoring (fmhub.json's "cheat")
   screens/                      the pictures (assets/vavehero-logo.png, docs/screens, the link preview web/og.png)
+                                and the video (docs/video: tools/video/make_video.sh)
   .nojekyll                     (served as it is)
 
   python3 web/make_site.py build/vavehero.fwsc VERSION OUT_DIR
@@ -29,7 +31,8 @@ BLOCKS, BLK, KEEP = 20, 0x30, 0x2F
 PICTURES = {"assets/vavehero-logo.png": "logo.png", "docs/screens/splash.gif": "splash.gif",
             "docs/screens/fw-play.png": "play.png", "docs/screens/fw-songs.png": "songs.png",
             "docs/screens/fw-results.png": "results.png", "docs/screens/fw-midi.png": "midi.png",
-            "web/og.png": "og.png"}                     # the link preview (web/make_og.py)
+            "web/og.png": "og.png",                     # the link preview (web/make_og.py)
+            "docs/video/vavehero.mp4": "vavehero.mp4", "docs/video/poster.jpg": "video.jpg"}   # (tools/video)
 
 
 def product_of(raw):
@@ -68,9 +71,10 @@ def main(pkg, version, out):
     for src, dst in PICTURES.items():
         shutil.copy(ROOT / src, out / "screens" / dst)
     shutil.copy(ROOT / "reference" / "vavehero.html", out / "play.html")
+    shutil.copy(HERE / "cheat.html", out / "cheat.html")
     (out / "index.html").write_text(html, encoding="utf-8")
     (out / ".nojekyll").write_text("")
-    print(f"site: {out}: index.html ({len(html)} B), firmware/{name} ({len(raw)} B, {product}), play.html, "
+    print(f"site: {out}: index.html ({len(html)} B), firmware/{name} ({len(raw)} B, {product}), play.html, cheat.html, "
           f"{len(PICTURES)} pictures")
 
 

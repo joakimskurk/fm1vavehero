@@ -74,6 +74,9 @@
           font-weight: 700; text-decoration: none; letter-spacing: .04em; }
   .play:hover { background: #8aecff; }
   ul.links { padding-left: 20px; }
+  .video { margin: 0 0 24px; }
+  .video video { display: block; width: 100%; height: auto; border: 1px solid var(--line); background: #000; }
+  .video figcaption { color: var(--dim); font-size: 13px; line-height: 1.45; margin: 6px 0 0; }
   .early { margin: 0 0 22px; padding: 12px 16px; border-left: 3px solid var(--cyan); background: var(--panel);
            font-size: 15px; line-height: 1.5; }
   .early b { color: var(--cyan); }
@@ -111,6 +114,14 @@
   <p class="lead">VaveHero takes this to the FM-1. Notes come down a neon highway, and you play them on the white
     keys while a synthwave band plays along, every sound made on the FM-1 itself.</p>
 
+  <figure class="video" id="video">
+    <video controls preload="none" playsinline width="1280" height="720" poster="screens/video.jpg">
+      <source src="screens/vavehero.mp4" type="video/mp4">
+    </video>
+    <figcaption>A minute of KIRAMEKI RUSH (EXP), played on the keys: the FM-1's own screen, sound and key LEDs,
+      recorded in an FM-1 emulator from the release package.</figcaption>
+  </figure>
+
   <p class="early" role="note"><b>A beta.</b> It runs on a real FM-1. Its eight songs are generated demo songs, made
     to try the game out; real songs are welcome (<a href="#songs">how</a>).</p>
 
@@ -143,16 +154,20 @@
   <h2>Playing it</h2>
   <table>
     <tr><td>PLAY</td><td>Start a song, or pause it. On the title screen, FX plays a demo.</td></tr>
-    <tr><td>SELECT</td><td>Pick a song. Each song has its own level.</td></tr>
-    <tr><td>In a song</td><td>Play the notes on the white keys. OCT− and OCT+ when the song changes octave, FX for
-      OP BOOST, HOME to quit.</td></tr>
+    <tr><td>SELECT</td><td>Pick a song. Each song has its own level, from EASY to EXP.</td></tr>
+    <tr><td>In a song</td><td>A bar of hi-hat counts you in. Play the notes on the white keys C4–C5. OCT− and OCT+
+      when the song changes octave, FX for OP BOOST, HOME to quit.</td></tr>
     <tr><td>FREE SOLO</td><td>Where the highway lights up, every key is yours: play what you like.</td></tr>
-    <tr><td>KNOB 2–4</td><td>Your sound, the speed for practice, and the mix.</td></tr>
+    <tr><td>KNOB 1</td><td>KEYS on the song list: the lanes' keys moved up to 4 white keys either way.</td></tr>
+    <tr><td>KNOB 2–4</td><td>Your sound; KNOB 3 the tempo on the song list (below 100 % it is practice, not kept) and
+      the note speed in a song; the mix.</td></tr>
     <tr><td>ALGORITHM</td><td>GRIT: how dirty the sound is.</td></tr>
-    <tr><td>GLO</td><td>SPREAD: every other white key, for big fingers.</td></tr>
+    <tr><td>GLO</td><td>SPREAD: every other white key, for big fingers. In a song too.</td></tr>
     <tr><td>SEQ</td><td>AUTO: the song plays itself.</td></tr>
     <tr><td>MIDI MODE</td><td>The last song in the list: the FM-1 as a sound module for your DAW.</td></tr>
   </table>
+  <p class="small">Everything on one page, with the scoring and the keys to print:
+    <a href="cheat.html">the cheat sheet</a>.</p>
   <div class="shots">
     <img src="screens/songs.png" width="240" height="240" alt="The song list">
     <img src="screens/results.png" width="240" height="240" alt="The results">
@@ -177,6 +192,7 @@
       <a href="https://github.com/joakimskurk/fm1vavehero/releases">the releases page</a></li>
     <li>Try the firmware without an FM-1 in <a href="https://joakimeriksson.github.io/fm1-emu/" target="_blank" rel="noopener">fm1-emu</a>,
       an FM-1 emulator in the browser</li>
+    <li><a href="cheat.html">The cheat sheet</a>: every button and knob, and the scoring, on one page</li>
     <li>VaveHero on <a href="https://thefirmwarehub.com/firmware/vavehero/">The Firmware Hub</a></li>
   </ul>
 

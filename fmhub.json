@@ -5,5 +5,7 @@
   "image": "docs/screens/card.png",
   "color": "#FF4FD8",
   "sounds": "none – all synthesised",
-  "play": "https://joakimskurk.github.io/fm1vavehero/play.html"
+  "play": "https://joakimskurk.github.io/fm1vavehero/play.html",
+  "cheat": "https://joakimskurk.github.io/fm1vavehero/cheat.html",
+  "video": "https://raw.githubusercontent.com/joakimskurk/fm1vavehero/HEAD/docs/video/vavehero.mp4"
 }

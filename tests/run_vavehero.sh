@@ -62,8 +62,8 @@ run "D19: KNOB 1 moves the keys, GLO in a song (SPREAD on and off on AUTO)" sh -
     "sh tests/run_host.sh tests/kf/keys.txt >/dev/null && for t in 700 9300 16300; do test -s build/host/vavehero-\$t.png || exit 1; done"
 run "the sound file is there and not empty" test -s "$OUT/vavehero.wav"
 if [ -f build/vavehero.fwsc ]; then                 # (CI builds the package before the tests)
-    run "the site (web/make_site.py): the page with the installer, the package, the game in the browser, the link preview" sh -c \
-        "python3 web/make_site.py build/vavehero.fwsc test build/site-test >/dev/null && test -s build/site-test/index.html && test -s build/site-test/play.html && test -s build/site-test/screens/og.png && grep -q 'property=.og:image. content=.https://.*/screens/og.png' build/site-test/index.html && grep -q 'id=.ack.' build/site-test/index.html && grep -q 'disabled = on || !image || !\$(.ack.).checked' build/site-test/index.html && ! grep -q '/\*META\*/\|/\*LIB\*/' build/site-test/index.html"
+    run "the site (web/make_site.py): the page with the installer, the package, the game in the browser, the cheat sheet, the video, the link preview" sh -c \
+        "python3 web/make_site.py build/vavehero.fwsc test build/site-test >/dev/null && test -s build/site-test/index.html && test -s build/site-test/play.html && test -s build/site-test/cheat.html && test -s build/site-test/screens/vavehero.mp4 && test -s build/site-test/screens/og.png && grep -q 'property=.og:image. content=.https://.*/screens/og.png' build/site-test/index.html && grep -q 'id=.ack.' build/site-test/index.html && grep -q 'disabled = on || !image || !\$(.ack.).checked' build/site-test/index.html && ! grep -q '/\*META\*/\|/\*LIB\*/' build/site-test/index.html"
 fi
 
 # the sanitizers: the whole app, through every script and two random ones (tests/kf/fuzz.py: buttons, encoders, keys,

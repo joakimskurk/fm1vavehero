@@ -1,4 +1,10 @@
 <p align="center"><img src="assets/vavehero-logo.png" width="480" alt="VaveHero"></p>
+<p align="center">
+  <a href="https://thefirmwarehub.com/firmware/vavehero/"><img src="https://img.shields.io/badge/install-The%20Firmware%20Hub-ff4fd8?style=for-the-badge" alt="Install on The Firmware Hub"></a>
+  <a href="https://joakimskurk.github.io/fm1vavehero/"><img src="https://img.shields.io/badge/install-from%20the%20browser-5fe3ff?style=for-the-badge" alt="Install from the browser"></a>
+  <a href="https://joakimskurk.github.io/fm1vavehero/play.html"><img src="https://img.shields.io/badge/play-without%20an%20FM--1-ffb347?style=for-the-badge" alt="Play it in the browser"></a>
+  <a href="https://joakimskurk.github.io/fm1vavehero/cheat.html"><img src="https://img.shields.io/badge/cheat-sheet-6ee7a0?style=for-the-badge" alt="The cheat sheet"></a>
+</p>
 
 # VaveHero for M-VAVE FM-1
 
@@ -36,6 +42,9 @@ Edge.
 
 ## Playing it
 
+<p align="center"><a href="https://joakimskurk.github.io/fm1vavehero/screens/vavehero.mp4"><img src="docs/video/poster.jpg" width="640" alt="The video: VaveHero on the FM-1's screen over its keyboard, in OP BOOST"></a><br>
+<sub>▶ <a href="https://joakimskurk.github.io/fm1vavehero/screens/vavehero.mp4">A minute of KIRAMEKI RUSH (EXP)</a>, played on the keys: the FM-1's own screen, sound and key LEDs, recorded in fm1-emu from the release package</sub></p>
+
 | | |
 |---|---|
 | PLAY | Start a song, or pause it. On the title screen, FX plays a demo. |
@@ -48,6 +57,9 @@ Edge.
 | GLO | SPREAD: every other white key, for big fingers. In a song too. |
 | SEQ | AUTO: the song plays itself. |
 | MIDI MODE | The last song in the list: the FM-1 as a sound module for your DAW. |
+
+Every button and knob, the scoring and the browser's keys on one page:
+[the cheat sheet](https://joakimskurk.github.io/fm1vavehero/cheat.html).
 
 <p align="center">
   <img src="docs/screens/fw-songs.png" width="200" alt="The song list">
@@ -81,6 +93,7 @@ CI builds the package on every push, runs the tests and times the game in fm1-em
 | [docs/DECISIONS.md](docs/DECISIONS.md) | The design decisions |
 | [docs/fm1-budget.md](docs/fm1-budget.md) | What fits on the FM-1: memory, CPU and the measurements |
 | [docs/link.md](docs/link.md) | Two players (LINK), in the browser version for now |
+| [tools/video/](tools/video/) | The video: a release package played on the keys in fm1-emu, its screen, sound and LEDs |
 | [ROADMAP.md](ROADMAP.md) | The plan |
 
 ## Credits
