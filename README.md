@@ -94,6 +94,7 @@ CI builds the package on every push, runs the tests and times the game in fm1-em
 | [docs/fm1-budget.md](docs/fm1-budget.md) | What fits on the FM-1: memory, CPU and the measurements |
 | [docs/link.md](docs/link.md) | Two players (LINK), in the browser version for now |
 | [tools/video/](tools/video/) | The video: a release package played on the keys in fm1-emu, its screen, sound and LEDs |
+| [docs/HUB-CHECKLIST.md](docs/HUB-CHECKLIST.md) | Getting a firmware ready for The Firmware Hub: a checklist |
 | [ROADMAP.md](ROADMAP.md) | The plan |
 
 ## Credits
