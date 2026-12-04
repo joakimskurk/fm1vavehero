@@ -19,7 +19,9 @@ show what is coming, and a synthwave band plays along.
 
 Open **[the VaveHero page](https://joakimskurk.github.io/fm1vavehero/)** in Chrome or Edge, connect the FM-1 with a
 USB cable, and press Install. The page installs the newest [release](https://github.com/joakimskurk/fm1vavehero/releases);
-its `.fwsc` is there too, for other installers.
+its `.fwsc` is there too, for other installers. VaveHero is on
+[The Firmware Hub](https://thefirmwarehub.com/firmware/vavehero/) too, and its card there comes from
+[`fmhub.json`](fmhub.json).
 
 If the FM-1 will not start, hold **OCT−** while switching it on and install again. To go back to the official
 firmware, use M-VAVE's updater M-UPGRADE; if its sounds look wrong afterwards, use Reset Patches in its System menu
