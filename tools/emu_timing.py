@@ -18,7 +18,11 @@ The runs:
           another, channel 10 hits four drums; measured 2.0-5.5 s
   own     (with --own SONG.vhs) your own song (D20) in the first slot of the flash, as the page saves it: the ninth in
           the list, on AUTO; measured 3.0-8.0 s. With tests/kf/kf_lib_test.c's extreme song (build/vhs/extreme.vhs:
-          every limit at once, chords of eight at 300 BPM, a band event every few ms) the worst an own song can be
+          every limit at once, chords of eight at 300 BPM, holds to the end, a band event every few ms) the worst an
+          own song can be. The main loop may slow down with a song that dense (about 20 frames a second: the screen,
+          and the sound of the keys you play, come later); the band and the judging may not: no audio block over
+          75 %, and no frame later than 90 ms, inside the 93 ms the band is posted ahead (kf_seq_post), so no band
+          note comes late (the key presses are stamped as they come, so none is judged late either)
 
     python3 tools/emu_timing.py build/vavehero.fwsc build/vavehero.dis [--ci] [--only demo|flood|own] [--own SONG.vhs]
     FM1_EMU   the fm1-emu binary (default: ~/fm1-emu/target/release/fm1-emu)
@@ -42,9 +46,9 @@ BLOCK = 256 / 44100 * RATE          # an audio block's time, in instructions
 AUDIO_MAX = 75.0                    # % of a block's time
 # between frames: the play draws at up to 60 fps (16.7 ms), MIDI MODE at 30 (33.3 ms). A frame now and then may come
 # late; most must not (LATE_MS, at most LATE_SHARE of them), and none very late (HARD_MS)
-LATE_MS = {"demo": 25.0, "flood": 45.0, "own": 25.0}
+LATE_MS = {"demo": 25.0, "flood": 45.0, "own": 80.0}
 LATE_SHARE = 0.05
-HARD_MS = {"demo": 50.0, "flood": 70.0, "own": 50.0}
+HARD_MS = {"demo": 50.0, "flood": 70.0, "own": 90.0}
 SKIP_MS = 300.0                     # after a song_start: its loading, left out
 
 
