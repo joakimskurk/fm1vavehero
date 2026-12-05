@@ -208,7 +208,9 @@ What fits on the FM-1:
 | the play track | up to 1024 notes, 48 octave shifts, 64 OP phrases, 16 FREE SOLOs |
 | length and tempo | up to 680 beats (over 5 minutes at 120 BPM), 30 to 300 BPM |
 
-A song that does not fit is not sent: the page says what is wrong. Without the page:
+A song that does not fit is not sent: the page says what is wrong. A long song plays as smoothly as the built-in ones
+(880 notes at 150 BPM: 60 frames a second, measured in fm1-emu). Only a song far denser than anyone plays, with chords
+of eight ten times a second, slows the screen down; the band and the judging keep their time even then. Without the page:
 `node tools/vhsong.mjs pack my-song.mid my-song.vhs` prints the import's report and whether the FM-1 would take it.
 
 Your songs stay when you install a new version of VaveHero. Another firmware may write over them, so keep your MIDI

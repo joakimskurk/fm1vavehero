@@ -505,4 +505,6 @@ tables; the link; 20,000 random frames; the mutants), `tests/kf/own_app.mjs` (th
 listed, played to its results, BUSY, deleted, the safe start), `tests/kf/own_page.mjs` (the page itself in Chromium,
 its Web MIDI wired to the firmware's own `kf_lib.h` in `tests/kf/kl_serve.c`: connect, send, send again, full,
 remove, the safe start, an older VaveHero, another firmware), and fm1-emu (the package itself: songs sent over its USB
-and kept across a restart; the extreme song's timing).
+and kept across a restart; `tools/emu_timing.py --own`: a long song of 880 notes at 60 frames a second and its audio
+at most 20 % of a block; the extreme song at about 20 frames a second, its audio at most 45 %, no frame later than the
+93 ms the band is posted ahead).
