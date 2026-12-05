@@ -250,6 +250,33 @@ static int blob_save(uint32_t i, const void *p, uint32_t n) { return i < NBLOB ?
 #define SLOT_MAGIC 0x544F4C53u                  /* "SLOT" */
 static int slot_load(uint32_t i, void *p, uint32_t n) { return i < NSLOT ? area_load(SLOTS_AT + i * SLOT_SECT * 0x1000u, SLOT_MAX, SLOT_MAGIC ^ STORE_MAGIC, p, n) : -1; }
 static int slot_save(uint32_t i, const void *p, uint32_t n) { return i < NSLOT ? area_save(SLOTS_AT + i * SLOT_SECT * 0x1000u, SLOT_SECT, SLOT_MAGIC ^ STORE_MAGIC, p, n) : -1; }
+/* (VaveHero, D20) slots i .. i + k - 1 side by side as one, for something bigger than a slot: its header in slot i,
+ * up to k x SLOT_SECT sectors less the header. slot_size: what is saved from slot i on, -1 nothing. slot_clear: slot
+ * i's first sector erased, its header with it (~50 ms, the sound drops out): nothing saved there */
+static int slots_load(uint32_t i, uint32_t k, void *p, uint32_t n)
+{
+    return k && i < NSLOT && k <= NSLOT - i ? area_load(SLOTS_AT + i * SLOT_SECT * 0x1000u, k * SLOT_SECT * 0x1000u - 12u, SLOT_MAGIC ^ STORE_MAGIC, p, n) : -1;
+}
+static int slots_save(uint32_t i, uint32_t k, const void *p, uint32_t n)
+{
+    return k && i < NSLOT && k <= NSLOT - i ? area_save(SLOTS_AT + i * SLOT_SECT * 0x1000u, k * SLOT_SECT, SLOT_MAGIC ^ STORE_MAGIC, p, n) : -1;
+}
+static int32_t slot_size(uint32_t i)
+{
+    uint32_t h[3];
+    if (i >= NSLOT || !flash_ok || st_read(SLOTS_AT + i * SLOT_SECT * 0x1000u, h, sizeof h) || h[0] != (SLOT_MAGIC ^ STORE_MAGIC) ||
+        h[1] > (NSLOT - i) * SLOT_SECT * 0x1000u - 12u)
+        return -1;
+    return (int32_t)h[1];
+}
+static int slot_clear(uint32_t i)
+{
+    uint32_t took;
+    if (i >= NSLOT || !flash_ok)
+        return -1;
+    fm1_wdt_feed();
+    return fl_erase4k(SLOTS_AT + i * SLOT_SECT * 0x1000u, &took);
+}
 #if BOARD_SMK37
 /* the store's owner (the kit's convention, store.h): our tag, load as ever; anything else (the stock settings,
  * another port's data) is cleared once and the tag written, before the audio starts */
@@ -390,6 +417,12 @@ void fm1_alnk0_irq(void)                       /* via isr_alnk0 (hal/fm1_isr.S) 
 }
 extern void isr_alnk0(void);
 
+/* ---- (VaveHero, D20) SysEx for the app: a frame (the bytes between F0 and F7) it may take in APP_SYSEX, before the
+ * installer's handshake looks at it (leave the others: ota_service drops what is not its own); a frame out, F0..F7 */
+static int app_sysex_get(const uint8_t **p, uint32_t *n) { return ota_frame_get(p, n); }
+static void app_sysex_done(void) { ota_frame_done(); }
+static int app_sysex_send(const uint8_t *p, uint32_t n) { return ota_wire_send(p, n); }
+
 /* ---- the main loop's duties: watchdog, USB, the installer's update request, the MASTER knob */
 static void platform_poll(void)
 {
@@ -397,6 +430,9 @@ static void platform_poll(void)
     int32_t a;
     fm1_wdt_feed();
     usb_retry(fm1_ms);
+#ifdef APP_SYSEX
+    APP_SYSEX();                                /* (VaveHero, D20: the app's own frames, before the handshake's) */
+#endif
     ota_service();
     if (usb.ota_req) {
         usb.ota_req = 0;

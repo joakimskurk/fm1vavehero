@@ -107,7 +107,7 @@ static void lcd_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint1
 
 /* storage in RAM (lost at exit), store.h's sizes */
 #include "store.h"
-static uint8_t host_set[SECTOR_MAX + 4], host_blob[NBLOB][SECTOR_MAX + 4], host_slot[NSLOT][SLOT_MAX + 4];
+static uint8_t host_set[SECTOR_MAX + 4], host_blob[NBLOB][SECTOR_MAX + 4];
 static int host_load(uint8_t *a, uint32_t max, void *p, uint32_t n)   /* a[0] used, a[1..3] the length */
 {
     if (!a[0] || n > max || (uint32_t)(a[1] | a[2] << 8 | a[3] << 16) != n) return -1;
@@ -126,8 +126,44 @@ static int settings_load(void *p, uint32_t n) { return host_load(host_set, SECTO
 static int settings_save(const void *p, uint32_t n) { return host_save(host_set, SECTOR_MAX, p, n, "settings", 0); }
 static int blob_load(uint32_t i, void *p, uint32_t n) { return i < NBLOB ? host_load(host_blob[i], SECTOR_MAX, p, n) : -1; }
 static int blob_save(uint32_t i, const void *p, uint32_t n) { return i < NBLOB ? host_save(host_blob[i], SECTOR_MAX, p, n, "blob", i) : -1; }
-static int slot_load(uint32_t i, void *p, uint32_t n) { return i < NSLOT ? host_load(host_slot[i], SLOT_MAX, p, n) : -1; }
-static int slot_save(uint32_t i, const void *p, uint32_t n) { return i < NSLOT ? host_save(host_slot[i], SLOT_MAX, p, n, "slot", i) : -1; }
+/* the slots as in flash, side by side (platform.c's slots_*: a save across slots overwrites the next one's header):
+ * a 12-byte header "HSLT", the length, 0; erased is 0xFF */
+#define HOST_SLOT_B (SLOT_SECT * 0x1000u)
+static uint8_t host_slots[NSLOT * HOST_SLOT_B];
+static uint32_t host_rd32(const uint8_t *a) { return (uint32_t)a[0] | (uint32_t)a[1] << 8 | (uint32_t)a[2] << 16 | (uint32_t)a[3] << 24; }
+static int slots_load(uint32_t i, uint32_t k, void *p, uint32_t n)
+{
+    const uint8_t *a = host_slots + i * HOST_SLOT_B;
+    if (!k || i >= NSLOT || k > NSLOT - i || n > k * HOST_SLOT_B - 12u || memcmp(a, "HSLT", 4) || host_rd32(a + 4) != n) return -1;
+    memcpy(p, a + 12, n);
+    return 0;
+}
+static int slots_save(uint32_t i, uint32_t k, const void *p, uint32_t n)
+{
+    uint8_t *a = host_slots + i * HOST_SLOT_B;
+    if (!k || i >= NSLOT || k > NSLOT - i || n > k * HOST_SLOT_B - 12u) return -1;
+    memset(a, 0xFF, k * HOST_SLOT_B);
+    memcpy(a + 12, p, n);
+    memcpy(a, "HSLT", 4); a[4] = (uint8_t)n; a[5] = (uint8_t)(n >> 8); a[6] = (uint8_t)(n >> 16); a[7] = 0;
+    memset(a + 8, 0, 4);
+    printf("%6u ms  slot %u saved (%u B, %u slot%s)\n", fm1_ms, i, n, k, k > 1u ? "s" : "");
+    return 0;
+}
+static int slot_load(uint32_t i, void *p, uint32_t n) { return slots_load(i, 1, p, n); }
+static int slot_save(uint32_t i, const void *p, uint32_t n) { return slots_save(i, 1, p, n); }
+static int32_t slot_size(uint32_t i)
+{
+    const uint8_t *a = host_slots + i * HOST_SLOT_B;
+    if (i >= NSLOT || memcmp(a, "HSLT", 4) || host_rd32(a + 4) > (NSLOT - i) * HOST_SLOT_B - 12u) return -1;
+    return (int32_t)host_rd32(a + 4);
+}
+static int slot_clear(uint32_t i)
+{
+    if (i >= NSLOT) return -1;
+    memset(host_slots + i * HOST_SLOT_B, 0xFF, 0x1000u);
+    printf("%6u ms  slot %u cleared\n", fm1_ms, i);
+    return 0;
+}
 
 static uint8_t mq[64][4];                       /* status, data 1, data 2, source (1 USB, 2 TRS) */
 static uint32_t mq_w, mq_r;
@@ -140,6 +176,25 @@ static int midi_get(uint8_t *st, uint8_t *d1, uint8_t *d2)
     return src;
 }
 static void midi_send(uint32_t st, uint32_t d1, uint32_t d2) { printf("%6u ms  MIDI out %02X %u %u\n", fm1_ms, st, d1, d2); }
+/* SysEx (platform.c's app_sysex_*): the script's "T sysex HEX ..." frames in, one taken at a time; a frame out printed */
+static uint8_t *host_sx[256];
+static uint16_t host_sxn[256];
+static uint32_t host_sx_w, host_sx_r;
+static int app_sysex_get(const uint8_t **p, uint32_t *n)
+{
+    if (host_sx_r == host_sx_w) return 0;
+    *p = host_sx[host_sx_r % 256u]; *n = host_sxn[host_sx_r % 256u];
+    return 1;
+}
+static void app_sysex_done(void) { if (host_sx_r != host_sx_w) host_sx_r++; }
+static int app_sysex_send(const uint8_t *p, uint32_t n)
+{
+    uint32_t i;
+    printf("%6u ms  SysEx out", fm1_ms);
+    for (i = 0; i < n; i++) printf(" %02X", p[i]);
+    printf("\n");
+    return 0;
+}
 
 static void app_audio(int32_t *out, uint32_t n);
 static void app_main(void);
@@ -148,12 +203,12 @@ static void app_main(void);
  * argument) replaces it, a line each: "T keys MASK" (hex or decimal), "T btn ID", "T midi ST D1 D2" (USB),
  * "T trs ST D1 D2" (the TRS jack), "T clock BPM N" (N MIDI clocks at BPM over USB, from T on), "T enc ID N" (encoder
  * ID turned N detents, + = clockwise), "T btndown ID" / "T btnup ID" (a button held, let go), "T end" */
-typedef struct { uint32_t t, keys; int btn; uint8_t st, d1, d2; int8_t enc, encn; uint8_t smk, sa; uint16_t sb; uint8_t src; } host_ev_t;
+typedef struct { uint32_t t, keys; int btn; uint8_t st, d1, d2; int8_t enc, encn; uint8_t smk, sa; uint16_t sb; uint8_t src; uint8_t *sx; uint16_t sxn; } host_ev_t;
 /* SMK-37 builds (BOARD_SMK37) also: "T vel V" (the velocity of the keys pressed from now), "T pad P V" (hardware pad
  * P hit at velocity V, V 0 = let go), "T fader F V" (0..127), "T wheel W RAW" (0 pitch, 1 mod; raw ADC 0..1023),
  * "T xkey K V" (keybed key K 0..36 at V, 0 = let go: the outer keys 0..4, 32..36); any build: "T shot" (the screen
- * at T -> OUT-T.ppm) */
-enum { HS_NONE, HS_VEL, HS_PAD, HS_FADER, HS_WHEEL, HS_XKEY, HS_SHOT };
+ * at T -> OUT-T.ppm), "T sysex HEX HEX ..." (a SysEx frame over USB: its bytes between F0 and F7, or with them) */
+enum { HS_NONE, HS_VEL, HS_PAD, HS_FADER, HS_WHEEL, HS_XKEY, HS_SHOT, HS_SYSEX };
 static const host_ev_t SCRIPT0[] = {
     {200, 1u << 7, -1, 0, 0, 0, -1, 0},                         /* C4 */
     {700, 1u << 7 | 1u << 11 | 1u << 14, -1, 0, 0, 0, -1, 0},   /* + E4 G4: a chord */
@@ -172,7 +227,8 @@ static void read_script(const char *path)
 {
     static host_ev_t ev[65536];
     unsigned bpm = 0, nclk = 0;
-    char line[256], what[16];
+    static char line[4096];
+    char what[16];
     FILE *f = fopen(path, "r");
     uint32_t n = 0, i;
     if (!f) { perror(path); exit(1); }
@@ -193,6 +249,16 @@ static void read_script(const char *path)
         else if (!strcmp(what, "wheel")) { sscanf(line, "%*u %*s %u %u", &a, &b); e.smk = HS_WHEEL; e.sa = (uint8_t)a; e.sb = (uint16_t)b; }
         else if (!strcmp(what, "xkey")) { sscanf(line, "%*u %*s %u %u", &a, &b); e.smk = HS_XKEY; e.sa = (uint8_t)a; e.sb = (uint16_t)b; }
         else if (!strcmp(what, "shot")) e.smk = HS_SHOT;   /* (any board: the screen now -> OUT-<ms>.ppm) */
+        else if (!strcmp(what, "sysex")) {
+            char *q = strstr(line, "sysex") + 5, *r;
+            uint8_t buf[2048];
+            uint32_t m = 0;
+            unsigned long v;
+            while ((v = strtoul(q, &r, 16)), r != q && m < sizeof buf) { if (v != 0xF0 && v != 0xF7) buf[m++] = (uint8_t)v; q = r; }
+            e.smk = HS_SYSEX; e.sxn = (uint16_t)m;
+            if (!(e.sx = malloc(m ? m : 1u))) exit(1);
+            memcpy(e.sx, buf, m);
+        }
         else if (!strcmp(what, "midi") || !strcmp(what, "trs")) {
             sscanf(line, "%*u %*s %i %u %u", (int *)&a, &b, &c);
             e.st = (uint8_t)a; e.d1 = (uint8_t)b; e.d2 = (uint8_t)c; e.src = what[0] == 't' ? 2 : 1;
@@ -294,6 +360,8 @@ static void platform_poll(void)                 /* one call = one millisecond */
     while (step < script_n && script[step].t <= fm1_ms) {
         if (script[step].smk == HS_SHOT) {
             write_ppm(fm1_ms);
+        } else if (script[step].smk == HS_SYSEX) {
+            if (host_sx_w - host_sx_r < 256u) { host_sx[host_sx_w % 256u] = script[step].sx; host_sxn[host_sx_w % 256u] = script[step].sxn; host_sx_w++; }
         } else if (script[step].smk) {
 #if BOARD_SMK37
             static uint32_t vel = 100;
@@ -364,6 +432,9 @@ static void platform_poll(void)                 /* one call = one millisecond */
         }
         wav_n += HALF_FRAMES;
     }
+#ifdef APP_SYSEX
+    APP_SYSEX();                                /* (as platform.c's platform_poll) */
+#endif
     if (frame_fps) {                            /* a film: a frame every 1/fps s, as the screen is then, and a log line:
                                                    keys held, key LEDs, button LEDs, the 7 encoder positions */
         if ((uint64_t)frame * 1000u <= (uint64_t)fm1_ms * frame_fps) {

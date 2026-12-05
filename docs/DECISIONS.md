@@ -464,3 +464,45 @@ the middle of the keyboard are not under the screen. Moving them lets the hands 
 
 **Checked by.** `tests/kf/kf_game_test.c` (the moved layouts; NEON CARRIER at 100 % on F3 to F4; ENGINE TOUR on AUTO
 with GLO twice: no miss, no shift missed, nothing left sounding) and `tests/reference.cjs`.
+
+## D20 (2026-12-05): your own songs on the FM-1, from the install page
+
+**Decision.** A player puts their own songs on the FM-1 from the install page: Connect, pick a `.mid`, Send. The page
+turns the file into the chart the firmware plays, in the browser, with the browser version's own import
+(`web/vhsong.js`, made by `tools/vhsong.mjs web` from the reference and `tools/vhsong_lib.mjs`), and sends it over the
+same USB MIDI port the installer uses, as SysEx (`firmware/src/kf_lib.h`: HELLO, BEGIN, DATA, COMMIT, DELETE). The
+FM-1 keeps up to eight songs in Dinghy's slots (16 KB each; a song over that takes two side by side), and lists them
+after the built-in songs, with violet numbers. A song sent again with the same title replaces itself. The best scores
+of a song are kept by its identity and level, as for the built-in songs.
+
+The song (VHS1) is the firmware's own tables, little-endian, with a 64-byte header, so it is played where it lies, in
+one 32 KB buffer (the one song that plays, or the one that comes in). A note's OP phrase is in bits 1-7 of its flags,
+not 4-7, so a song may have 64 phrases, not 15: the import makes a phrase every four bars, and a song of four minutes
+has more than 15 (the built-in songs' tables are made the same way, by the same code).
+
+**Safe.** Nothing on the page is trusted by the FM-1, and nothing it saves can stop it from starting:
+
+- Every song is checked in full (`kl_check`: its size, header, title, tempo, every note, every band event and
+  keyswitch, the octaves, phrases and solos against the game's own limits) before it is saved, with a CRC-32 over the
+  wire, and again every time it is read from flash, before the game sees a byte of it. A song that fails is not shown.
+  The page runs the same check first (`checkSong`), so it says what is wrong before it sends.
+- It is saved only through the slots (`slots_save`), inside the store's allow-list (`FL_RANGE_OK`, and the RAM flash
+  driver's own guard), header last, then read back and checked again. A cut save reads as nothing saved. The FM-1
+  never saves over another song (ROOM), and nothing is received while a song plays (BUSY).
+- If the FM-1 crashed within 30 s of its last start (Dinghy's boot guard), it starts without reading the slots at all
+  ("OWN SONGS OFF"); the page says so and offers to remove them all. The OCT− rescue (the update loader) is untouched.
+- Damaged songs that the check lets through are played to their end under the sanitizers (`tests/kf/kf_lib_test.c`:
+  thousands of mutants of every built-in song), and the worst a song can be (every limit at once) is timed on the
+  emulated chip (`tools/emu_timing.py --own`).
+
+**Why.** Players want their own songs on the FM-1, not only in the browser. The page already talks to the FM-1 for the
+install, and the browser version's import already makes the chart, so one import serves both, and a song plays the
+same in the browser and on the FM-1. A ringtone-like text format was looked at and left: it loses the velocities, the
+patch changes, the holds and a quarter of the notes, and is no smaller than the chart.
+
+**Checked by.** `tests/kf/kf_lib_test.c` (the built-in songs packed by the page's code read as exactly the firmware's
+tables; the link; 20,000 random frames; the mutants), `tests/kf/own_app.mjs` (the whole app on the host: a `.mid` sent,
+listed, played to its results, BUSY, deleted, the safe start), `tests/kf/own_page.mjs` (the page itself in Chromium,
+its Web MIDI wired to the firmware's own `kf_lib.h` in `tests/kf/kl_serve.c`: connect, send, send again, full,
+remove, the safe start, an older VaveHero, another firmware), and fm1-emu (the package itself: songs sent over its USB
+and kept across a restart; the extreme song's timing).

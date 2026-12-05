@@ -10,8 +10,9 @@
 #include <stdint.h>
 #include "kf_song.h"
 
-#define KG_MAXN 400u                             /* chart notes (ENGINE TOUR MED: 188) */
+#define KG_MAXN 1024u                            /* chart notes (ENGINE TOUR: 188; your own songs, D20: up to this) */
 #define KG_MAXO 48u                              /* octave shifts */
+#define KG_MAXP 64u                              /* OP phrases (a note's phrase + 1: flags bits 1-7) */
 #define KG_BEAT 24576                            /* a beat in position units */
 #define KG_WIN_PERFECT 1544                      /* frames: 35, 70, 110 ms, and 220 for an OCT shift */
 #define KG_WIN_GREAT 3087
@@ -46,7 +47,8 @@ typedef struct {
     uint32_t n, first, afirst;                   /* the notes; the first not yet behind the window; autoplay's first not let go */
     uint8_t nst[KG_MAXN], adn[KG_MAXN];          /* each note's state; autoplay: 1 pressed, 2 let go */
     uint8_t ost[KG_MAXO];
-    uint8_t ph_total[16], ph_hit[16], ph_failed[16];
+    uint16_t ph_total[KG_MAXP], ph_hit[KG_MAXP];
+    uint8_t ph_failed[KG_MAXP];
     uint32_t rr;                                 /* position a frame: 2^32 / (frames a T96 x 256) */
     int32_t score, combo, max_combo, ops;
     int32_t boost_from, boost_to;                /* positions; boost_to < 0: no boost */
@@ -105,14 +107,18 @@ static uint32_t kg_bright(void)                  /* the player's voice opens wit
     int32_t c = kg.combo > 40 ? 40 : kg.combo, b = 4096 + c * 2048 / 40;
     return (uint32_t)(kg_boosting() ? b * 17 / 10 : b);
 }
-static int32_t kg_ph(uint32_t i) { return (kg.notes[i].flags >> 4) - 1; }   /* a note's OP phrase, -1 none */
+static int32_t kg_ph(uint32_t i)                 /* a note's OP phrase, -1 none */
+{
+    int32_t ph = (kg.notes[i].flags >> 1) - 1;
+    return ph < (int32_t)kg.song->nphrase && ph < (int32_t)KG_MAXP ? ph : -1;
+}
 static void kg_set_judge(uint32_t j) { kg.judge = (uint8_t)j; kg.judge_ms = kg_ms | 1u; }
 static void kg_fail_phrase(uint32_t i) { int32_t ph = kg_ph(i); if (ph >= 0) kg.ph_failed[ph] = 1; }
 static int32_t kg_round(int32_t num, int32_t den) { return (num + den / 2) / den; }
 
-static void kg_start(uint32_t idx, uint32_t speed, uint32_t spread, uint32_t t0)   /* the song's own level (D12) */
+/* a song (built-in, or your own: kf_lib.h, D20) at its own level (D12); idx: its place in the song list */
+static void kg_start_song(const kf_song_t *s, uint32_t idx, uint32_t speed, uint32_t spread, uint32_t t0)
 {
-    const kf_song_t *s = &KF_SONG[idx];
     uint32_t i;
     kg.song = s; kg.idx = (uint8_t)idx; kg.level = s->level; kg.speed = (uint8_t)speed; kg.spread = (uint8_t)spread;
     kg_layout_set(spread);
@@ -123,7 +129,7 @@ static void kg_start(uint32_t idx, uint32_t speed, uint32_t spread, uint32_t t0)
     for (i = 0; i < 27u; i++) kg.akey[i] = -1;
     for (i = 0; i < kg.n; i++) { kg.nst[i] = KN_PENDING; kg.adn[i] = 0; }
     for (i = 0; i < KG_MAXO; i++) kg.ost[i] = KO_PENDING;
-    for (i = 0; i < 16u; i++) { kg.ph_total[i] = 0; kg.ph_hit[i] = 0; kg.ph_failed[i] = 0; }
+    for (i = 0; i < KG_MAXP; i++) { kg.ph_total[i] = 0; kg.ph_hit[i] = 0; kg.ph_failed[i] = 0; }
     for (i = 0; i < kg.n; i++) { int32_t ph = kg_ph(i); if (ph >= 0) kg.ph_total[ph]++; }
     kg.score = kg.combo = kg.max_combo = kg.ops = 0;
     kg.boost_from = kg.boost_to = -1;
@@ -137,6 +143,7 @@ static void kg_start(uint32_t idx, uint32_t speed, uint32_t spread, uint32_t t0)
     kg.rr = 0xFFFFFFFFu / (kf_seq.fpt >> 8);
     kg.pos = kg.vpos = kg_pos_at(t0);
 }
+static void kg_start(uint32_t idx, uint32_t speed, uint32_t spread, uint32_t t0) { kg_start_song(&KF_SONG[idx], idx, speed, spread, t0); }
 
 /* D16: a result counts (a best, its medals) only at full speed and without AUTO; below 100 % it is practice */
 static int32_t kg_counts(void) { return !kg.auto_on && kg.speed >= 100u; }

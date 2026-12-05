@@ -7,6 +7,7 @@
 #pragma once
 #include "kf_gfx.h"
 #include "kf_game.h"
+#include "kf_lib.h"
 #include "kf_splash.h"
 
 static const char *const KS_LEVELS[4] = {"EASY", "MED", "HARD", "EXP"};
@@ -351,11 +352,17 @@ static void ks_splash(uint32_t ms, const char *version)
     ktextOut(&FONT_S, 236 - ktw(&FONT_S, version), 0, version, K_DIM, K_OUT, 1);
 }
 
-typedef struct { uint32_t sel, speed, spread, tone; int32_t best[KF_NSONG]; uint32_t mm_mode, ms; } ks_menu_t;   /* best: acc10, -1 none */
+/* the song list: n songs (the built-in ones first, then your own: D20, their numbers violet), MIDI MODE after them */
+typedef struct {
+    uint32_t sel, speed, spread, tone, n, nbuilt;
+    const kl_info_t *info;                       /* (kf_lib.h) */
+    int32_t best[KF_NSONG + KL_NOWN];            /* acc10, -1 none */
+    uint32_t mm_mode, ms;
+} ks_menu_t;
 static void ks_songs(const ks_menu_t *m, const char *tone)
 {
     static const char *const KN[4] = {"KEYS", "TONE", "SPEED", "MIX"}, *const KM[4] = {"MODE", "TONE", "BPM", "MIX"};   /* (KEYS: D19) */
-    uint32_t total = KF_NSONG + 1u, top, r;
+    uint32_t total = m->n + 1u, top, r;
     char s[40], *p;
     ks_night(m->ms);
     p = knum(s, m->sel + 1u, 2); p = kput(p, "/"); knum(p, total, 2);
@@ -367,13 +374,13 @@ static void ks_songs(const ks_menu_t *m, const char *tone)
         uint32_t i = top + r, sel = i == m->sel;
         int32_t y = 22 + (int32_t)r * 20, best, medals, k;
         if (sel) ks_selbar(2, y - 1, 236, 19);
-        if (i == KF_NSONG) {
+        if (i == m->n) {
             ktext(&FONT_S, 9, y, "MI", K_CYAN); ktext(&FONT_S, 33, y, "MIDI MODE", sel ? K_CYAN : K_TEXT); ktextR(&FONT_S, 236, y, "DAW", K_DIM);
             continue;
         }
         knum(s, i + 1u, 2);
-        ktext(&FONT_S, 9, y, s, sel ? K_CYAN : K_MUTE);
-        ktext(&FONT_S, 33, y, KF_SONG[i].title, K_TEXT);
+        ktext(&FONT_S, 9, y, s, sel ? K_CYAN : i >= m->nbuilt ? K_VIOLET : K_MUTE);
+        ktext(&FONT_S, 33, y, m->info[i].title, K_TEXT);
         best = m->best[i];
         if (best < 0) { ktextR(&FONT_S, 236, y, "NEW", K_CYAN); continue; }
         medals = best >= 900 ? 3 : best >= 800 ? 2 : best >= 700 ? 1 : 0;
@@ -385,7 +392,7 @@ static void ks_songs(const ks_menu_t *m, const char *tone)
         p = knum(s, (uint32_t)(best + 5) / 10u, 0); kput(p, "%");
         ktextR(&FONT_S, 236, y, s, sel ? K_TEXT : K_DIM);
     }
-    if (m->sel == KF_NSONG) {                    /* MIDI MODE */
+    if (m->sel >= m->n) {                        /* MIDI MODE */
         int32_t x;
         ks_panel(2, 144, 236, 74);
         ktext(&FONT_S, 9, 148, "DAW > USB > FM-1", K_TEXT);
@@ -397,9 +404,9 @@ static void ks_songs(const ks_menu_t *m, const char *tone)
         return;
     }
     {
-        const kf_song_t *so = &KF_SONG[m->sel];
+        const kl_info_t *so = &m->info[m->sel];
         uint32_t bpm = so->bpm_x100 * m->speed / 100u, secs, i, x, tw = 0;
-        int32_t lo = so->oct0, hi = so->oct0, o = so->oct0;
+        int32_t lo = so->lo, hi = so->hi;
         secs = (uint32_t)so->end * 60u * 100u / (bpm ? bpm : 1u);
         ks_panel(2, 144, 236, 74);
         p = kput(s, "BPM "); knum(p, (bpm + 50u) / 100u, 0);
@@ -407,16 +414,11 @@ static void ks_songs(const ks_menu_t *m, const char *tone)
         if (m->speed != 100u) { p = knum(s, m->speed, 0); kput(p, "% PRACTICE"); ktext(&FONT_S, 81, 148, s, K_AMBER); }   /* (D16) */
         p = knum(s, secs / 60u, 0); p = kput(p, ":"); knum(p, secs % 60u, 2);
         ktextR(&FONT_S, 231, 148, s, K_DIM);
-        for (i = 0; i < so->noct; i++) { o += so->octs[i].dir; if (o < lo) lo = o; if (o > hi) hi = o; }
         p = kput(s, "C"); p = knum(p, (uint32_t)(4 + lo), 0); p = kput(p, "-C"); knum(p, (uint32_t)(5 + hi), 0);
         ktext(&FONT_S, 9, 168, "RANGE", K_DIM); ktext(&FONT_S, 57, 168, s, K_CYAN);
         p = s; *p = 0;
-        if (so->noct) p = kput(p, "OCT");
-        {
-            uint32_t chords = 0, k2;
-            for (k2 = 1; k2 < so->nchart; k2++) if (so->chart[k2].t == so->chart[k2 - 1].t) chords = 1;
-            if (chords) { if (p != s) p = kput(p, " "); p = kput(p, "CHORDS"); }
-        }
+        if (so->octs) p = kput(p, "OCT");
+        if (so->chords) { if (p != s) p = kput(p, " "); p = kput(p, "CHORDS"); }
         if (so->transpose) { if (p != s) p = kput(p, " "); p = kput(p, so->transpose > 0 ? "T+" : "T-"); knum(p, (uint32_t)(so->transpose > 0 ? so->transpose : -so->transpose), 0); }
         ktextR(&FONT_S, 231, 168, s, K_VIOLET);
         for (i = 0; i < 4u; i++) tw += (uint32_t)ktw(&FONT_S, KS_LEVELS[i]) + 10u;

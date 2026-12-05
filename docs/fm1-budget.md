@@ -39,7 +39,8 @@ fm1-emu. None of the FM-1 apps have been measured on a real FM-1 yet. That is wh
 | Gated reverb and chorus | pool | about 24 KB |
 | **Total pool** | | **about 165–220 KB of 336** |
 | Scores and medals: 4 bytes per song (its hash and level, and the accuracy) | settings or one blob | under 1 KB for 40 songs (one level each, D12) |
-| Your own songs | slots | 8 × 16 KB. That is about 3000 notes per slot, enough for ENGINE TOUR (2023 notes). |
+| Your own songs (D20) | slots | 8 × 16 KB, a song in one or two: up to about 4000 notes, the play track and the band together. ENGINE TOUR packed this way takes 15.9 KB, one slot |
+| The song that plays or comes in (D20) | pool | 32 KB, one buffer: the chart is played where it lies |
 
 The play track of one song (about 200 notes) takes about 2.5 KB of RAM while it is played. The band is read straight from flash.
 
@@ -175,10 +176,9 @@ phases meet differs by chance (D8). Checked by `tests/run_vavehero.sh`, with tho
 
 - **Built-in songs:** `tools/mid2vavehero` turns the MIDI files into compact tables when the firmware is built. They live in
   flash and cost no RAM. Transposition, octave shifts and levels are worked out there, not on the FM-1.
-- **Your own songs on the FM-1:** SysEx belongs to the platform and is used for updates, so a file cannot be sent straight in.
-  Two ways, both with notes only (D3):
-  1. build the song into the firmware, or
-  2. let **MIDI MODE record** the song from the DAW into a slot while the DAW plays it. The recording takes as long as the song.
+- **Your own songs on the FM-1 (D20):** the install page makes the same tables from a `.mid`, in the browser, and sends
+  them over USB SysEx in frames of its own (`F0 7D 56 48 ..`), beside the update protocol's. The FM-1 checks a song in
+  full before it saves it in the slots and every time it reads it.
 - **Scores:** saved once after each song, when the sound has died away. A flash erase stops the audio for about 50 ms.
   A sector withstands about 100 000 erases, so with 20 songs a day it lasts over 13 years.
 

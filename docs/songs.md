@@ -188,5 +188,29 @@ loaded. If not, P2's screen shows `SONG NOT HERE`.
 
 ## On the FM-1
 
-In the firmware, a small tool turns the songs into a compact note chart in flash. The channels and rules above are the
-same, so a song that works in the reference works on the FM-1. See phase 3 in [ROADMAP.md](../ROADMAP.md).
+The built-in songs: `tools/mid2vavehero.mjs` turns `songs/` into a compact chart in the firmware. Your own: the
+[install page](https://joakimskurk.github.io/fm1vavehero/#own) turns your `.mid` into the same chart in the browser,
+with the browser version's own import, and sends it to the FM-1 over USB ([D20](DECISIONS.md)). So a song that works
+in the browser version plays the same on the FM-1.
+
+1. Install VaveHero from the page, and leave the FM-1 on its song list (not in a song).
+2. Press **Connect**: the page shows the songs on the FM-1.
+3. Pick your `.mid` files. Each one shows what the import found, its level and its size.
+4. Press **Send**. The song comes after the built-in ones, with a violet number. Send a song again (the same title)
+   and it replaces itself.
+
+What fits on the FM-1:
+
+| | |
+| --- | --- |
+| songs of your own | 8 places; a song over 16 KB takes two side by side (the page shows each song's size) |
+| a song | up to 32 KB: about 4000 notes, the play track and the band together |
+| the play track | up to 1024 notes, 48 octave shifts, 64 OP phrases, 16 FREE SOLOs |
+| length and tempo | up to 680 beats (over 5 minutes at 120 BPM), 30 to 300 BPM |
+
+A song that does not fit is not sent: the page says what is wrong. Without the page:
+`node tools/vhsong.mjs pack my-song.mid my-song.vhs` prints the import's report and whether the FM-1 would take it.
+
+Your songs stay when you install a new version of VaveHero. Another firmware may write over them, so keep your MIDI
+files. If the FM-1 ever crashes as it starts, it starts without your songs the next time (the page says so, and can
+remove them all).

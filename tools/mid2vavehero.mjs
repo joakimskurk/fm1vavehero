@@ -8,50 +8,19 @@
 //   node tools/mid2vavehero.mjs            -> firmware/gen/kf_songs.h
 //   node tools/mid2vavehero.mjs --check    exit 1 if the header is not what this would write
 //   node tools/mid2vavehero.mjs --json     the imported songs as JSON on stdout (tests)
-// Time is in 1/96 beat (T96).
+// Time is in 1/96 beat (T96). The tables themselves: tools/vhsong_lib.mjs (your own songs on the FM-1 are made the same way).
 import { readFileSync, writeFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
+import { songTables } from './vhsong_lib.mjs';
+import { ROOT, R, SONG_FILES } from './ref_import.mjs';
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const html = readFileSync(join(ROOT, 'reference/vavehero.html'), 'utf8');
-function piece(start, end) {                            // the reference's source from one marker to the next
-  const a = html.indexOf(start), b = html.indexOf(end, a + start.length);
-  if (a < 0 || b < 0) throw new Error(`reference: no ${start} .. ${end}`);
-  return html.slice(a, b);
-}
-function grabLine(name) {                               // `const NAME = ...;` on one line
-  const m = html.match(new RegExp(`^const ${name} = .*$`, 'm'));
-  if (!m) throw new Error(`reference: no const ${name}`);
-  return m[0];
-}
-function grabBlock(head) {                              // `const NAME = {...};` or `function NAME(...) {...}` spanning lines
-  const at = html.indexOf(head);
-  if (at < 0) throw new Error(`reference: no ${head}`);
-  let i = html.indexOf('{', at), depth = 0;
-  for (; i < html.length; i++) { if (html[i] === '{') depth++; else if (html[i] === '}' && --depth === 0) break; }
-  return html.slice(at, i + 1) + ';';
-}
-const src = [
-  grabLine('clamp'), grabLine('mod12'), grabLine('pad'), grabLine('BLACK_S'), grabLine('S2P'), grabLine('WHITE_SEMI'),
-  grabLine('LEVELS'), grabBlock('const PATCHSET = '), grabLine('KS_TOP'), grabLine('patchOf'), grabBlock('const DRUMKIT = '),
-  piece('const CHMAP = ', 'const SONGS = [];'),
-  grabLine('octAt'), grabBlock('function buildChart('),
-  'return { parseMidi, importSong, buildChart, PATCHSET };',
-].join('\n');
-const R = new Function(src)();
-const blob = html.match(/\/\*@SONGS\*\/window.VAVEHERO_SONGS = (\[.*?\]);\/\*SONGS@\*\//s);
-const files = JSON.parse(blob[1]).map(s => s.file);
-
-const PARTS = ['PLAY', 'BASS', 'PAD', 'ARP', 'LEAD', 'KEYS', 'DRUMS'];
-const T96 = b => { const v = Math.round(b * 96); if (v < 0 || v > 65535) throw new Error(`time ${b} beats out of range`); return v; };
+const files = SONG_FILES;
 const songs = files.map(f => {
   const bytes = new Uint8Array(readFileSync(join(ROOT, 'songs', f)));
   const { song, report } = R.importSong(R.parseMidi(bytes), f);
   const chart = R.buildChart(song).notes;
-  if (!(song.level >= 0 && song.level <= 3)) throw new Error(`${f}: level ${song.level}`);
   if ((song.hash | song.level << 14) === 0xFFFF) throw new Error(`${f}: its score key is the empty one (hash ${song.hash}, EXP)`);
-  return { file: f, song, report, chart };
+  return { file: f, song, report, chart, tab: songTables(song, chart, f) };
 });
 if (process.argv.includes('--json')) {
   console.log(JSON.stringify(songs.map(s => ({ file: s.file, title: s.song.title, bpm: s.song.bpm, end: s.song.end, transpose: s.song.transpose,
@@ -68,7 +37,7 @@ w('#pragma once');
 w('#include <stdint.h>');
 w('');
 w('/* time in T96: 1/96 beat */');
-w('typedef struct { uint16_t t, len; uint8_t pitch, lane; int8_t oct; uint8_t flags; } kf_cnote_t;   /* flags: 1 hold; bits 4-7 the OP phrase + 1 (0 none) */');
+w('typedef struct { uint16_t t, len; uint8_t pitch, lane; int8_t oct; uint8_t flags; } kf_cnote_t;   /* flags: bit 0 hold; bits 1-7 the OP phrase + 1 (0 none) */');
 w('typedef struct { uint16_t t, len; uint8_t part, pitch, vel, ks; } kf_bev_t;   /* the band; ks: 0 a note, else the keyswitch + 1 (pitch unused) */');
 w('typedef struct { uint16_t t; int8_t dir; } kf_oct_t;');
 w('typedef struct { uint16_t a, b; } kf_phrase_t;');
@@ -93,39 +62,29 @@ w('} kf_song_t;');
 w('');
 let total = 0;
 songs.forEach((s, i) => {
-  const S = s.song;
+  const S = s.song, T = s.tab, row = r => `{${r.join(', ')}}`;
   if (S.phrases.length > 15) throw new Error(`${s.file}: more than 15 OP phrases`);
-  w(`static const kf_cnote_t KF_S${i}_C[${s.chart.length}] = {`);
-  for (const n of s.chart) {
-    if (n.lane < 0 || n.lane > 7) throw new Error(`${s.file}: lane ${n.lane}`);
-    w(`    {${T96(n.t)}, ${T96(n.len)}, ${n.pitch}, ${n.lane}, ${n.oct}, ${(n.hold ? 1 : 0) | ((n.ph + 1) << 4)}},`);
-  }
+  w(`static const kf_cnote_t KF_S${i}_C[${T.chart.length}] = {`);
+  for (const r of T.chart) w(`    ${row(r)},`);
   w('};');
-  total += s.chart.length * 8;
-  const band = S.events.map(e => e.ks != null
-    ? `{${T96(e.beat)}, 0, ${PARTS.indexOf(e.part)}, 0, 0, ${e.ks + 1}}`
-    : `{${T96(e.beat)}, ${T96(e.len)}, ${PARTS.indexOf(e.part)}, ${e.pitch}, ${e.vel}, 0}`);
-  const pks = (S.patchLog || []).filter(e => e.part === 'PLAY').map(e => `{${T96(e.beat)}, 0, 0, 0, 0, ${e.ks + 1}}`);
-  const all = [...band.map((b, k) => ({ t: S.events[k].beat, b, ks: S.events[k].ks != null })),
-               ...(S.patchLog || []).filter(e => e.part === 'PLAY').map((e, k) => ({ t: e.beat, b: pks[k], ks: true }))]
-    .sort((x, y) => x.t - y.t || (y.ks - x.ks));
-  w(`static const kf_bev_t KF_S${i}_B[${all.length}] = {`);
-  for (const a of all) w(`    ${a.b},`);
+  total += T.chart.length * 8;
+  w(`static const kf_bev_t KF_S${i}_B[${T.band.length}] = {`);
+  for (const r of T.band) w(`    ${row(r)},`);
   w('};');
-  total += all.length * 8;
-  w(`static const kf_oct_t KF_S${i}_O[${Math.max(1, S.octs.length)}] = {${S.octs.length ? S.octs.map(o => `{${T96(o.t)}, ${o.dir}}`).join(', ') : '{0, 0}'}};`);
-  w(`static const kf_phrase_t KF_S${i}_P[${Math.max(1, S.phrases.length)}] = {${S.phrases.length ? S.phrases.map(p => `{${T96(p.a)}, ${T96(p.b)}}`).join(', ') : '{0, 0}'}};`);
+  total += T.band.length * 8;
+  w(`static const kf_oct_t KF_S${i}_O[${Math.max(1, T.octs.length)}] = {${T.octs.length ? T.octs.map(row).join(', ') : '{0, 0}'}};`);
+  w(`static const kf_phrase_t KF_S${i}_P[${Math.max(1, T.phrases.length)}] = {${T.phrases.length ? T.phrases.map(row).join(', ') : '{0, 0}'}};`);
   if (S.solos.length > 8) throw new Error(`${s.file}: more than 8 FREE SOLOs`);
-  w(`static const kf_phrase_t KF_S${i}_F[${Math.max(1, S.solos.length)}] = {${S.solos.length ? S.solos.map(r => `{${T96(r.a)}, ${T96(r.b)}}`).join(', ') : '{0, 0}'}};`);
+  w(`static const kf_phrase_t KF_S${i}_F[${Math.max(1, T.solos.length)}] = {${T.solos.length ? T.solos.map(row).join(', ') : '{0, 0}'}};`);
   w('');
-  s.n = { band: all.length };
+  s.n = { band: T.band.length };
 });
 w(`#define KF_NSONG ${songs.length}u`);
 w('static const kf_song_t KF_SONG[KF_NSONG] = {');
 songs.forEach((s, i) => {
-  const S = s.song, fpt = Math.round(44100 * 60 / S.bpm / 96 * 65536);
-  w(`    {"${S.title}", "${s.file}", ${Math.round(S.bpm * 100)}u, ${fpt}u, ${S.end}, ${S.transpose}, ${S.oct0}, ${S.level}, ${S.hash}, ` +
-    `KF_S${i}_C, ${s.chart.length}, KF_S${i}_B, ${s.n.band}, KF_S${i}_O, ${S.octs.length}, ${S.phrases.length}, KF_S${i}_P, KF_S${i}_F, ${S.solos.length}},`);
+  const S = s.song, T = s.tab;
+  w(`    {"${S.title}", "${s.file}", ${T.bpm_x100}u, ${T.fpt}u, ${T.end}, ${T.transpose}, ${T.oct0}, ${T.level}, ${T.hash}, ` +
+    `KF_S${i}_C, ${T.chart.length}, KF_S${i}_B, ${s.n.band}, KF_S${i}_O, ${T.octs.length}, ${T.phrases.length}, KF_S${i}_P, KF_S${i}_F, ${T.solos.length}},`);
 });
 w('};');
 w(`/* ${songs.length} songs, about ${Math.round(total / 1024)} KB of notes */`);

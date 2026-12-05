@@ -12,12 +12,15 @@ Breakpoints on the call into the audio interrupt and the instruction after it, o
 it, and on song_start (a song's start may take a frame or two: those gaps are left out). The addresses come from the
 build's own disassembly (build/vavehero.dis). fm1-emu counts instructions: 240 M of them are a second.
 
-Two runs:
+The runs:
   demo    the splash, FX at 1.6 s: the DEMO (ENGINE TOUR from bar 41, the worst of the songs), measured 2.0-7.0 s
   flood   MIDI MODE LIVE and a DAW gone wild: every 100 ms each of channels 1-6 lets go of a 6-note chord and plays
           another, channel 10 hits four drums; measured 2.0-5.5 s
+  own     (with --own SONG.vhs) your own song (D20) in the first slot of the flash, as the page saves it: the ninth in
+          the list, on AUTO; measured 3.0-8.0 s. With tests/kf/kf_lib_test.c's extreme song (build/vhs/extreme.vhs:
+          every limit at once, chords of eight at 300 BPM, a band event every few ms) the worst an own song can be
 
-    python3 tools/emu_timing.py build/vavehero.fwsc build/vavehero.dis [--ci] [--only demo|flood]
+    python3 tools/emu_timing.py build/vavehero.fwsc build/vavehero.dis [--ci] [--only demo|flood|own] [--own SONG.vhs]
     FM1_EMU   the fm1-emu binary (default: ~/fm1-emu/target/release/fm1-emu)
 
 --ci fails (exit 1) when an audio block takes more than 75 % of its time, when more than 5 % of the frames come later
@@ -28,18 +31,20 @@ not at once. The frame rate is then what an FM-1 would show."""
 import os
 import re
 import statistics
+import struct
 import subprocess
 import sys
 import tempfile
+import zlib
 
 RATE = 240e6                        # fm1-emu: instructions a second (tools/emu_cpu.sh)
 BLOCK = 256 / 44100 * RATE          # an audio block's time, in instructions
 AUDIO_MAX = 75.0                    # % of a block's time
 # between frames: the play draws at up to 60 fps (16.7 ms), MIDI MODE at 30 (33.3 ms). A frame now and then may come
 # late; most must not (LATE_MS, at most LATE_SHARE of them), and none very late (HARD_MS)
-LATE_MS = {"demo": 25.0, "flood": 45.0}
+LATE_MS = {"demo": 25.0, "flood": 45.0, "own": 25.0}
 LATE_SHARE = 0.05
-HARD_MS = {"demo": 50.0, "flood": 70.0}
+HARD_MS = {"demo": 50.0, "flood": 70.0, "own": 50.0}
 SKIP_MS = 300.0                     # after a song_start: its loading, left out
 
 
@@ -82,7 +87,21 @@ def flood_keys():
     return ",".join(ev)
 
 
-def run(emu, pkg, ms, keys, at):
+def own_flash(app, vhs, path):
+    """a whole flash, as fm1-emu's --flash takes it (the app at 0x4120, unscrambled), with the song saved in the first
+    slot as the firmware saves it (platform.c's area_save: magic, length, CRC-32, then the bytes; store.h's SLOTS_AT;
+    the magic is "SLOT" ^ vavehero.c's STORE_MAGIC). (--fwsc lays the package's own flash over a --raw-flash)"""
+    song, code = open(vhs, "rb").read(), open(app, "rb").read()
+    f = bytearray(b"\xff" * (1 << 20))
+    if 0x4120 + len(code) > 0x97000:
+        sys.exit(f"emu_timing: {app} reaches the slots")
+    f[0x4120:0x4120 + len(code)] = code
+    f[0x97000:0x97000 + 12] = struct.pack("<III", 0x544F4C53 ^ 0x4F524856, len(song), zlib.crc32(song))
+    f[0x97000 + 12:0x97000 + 12 + len(song)] = song
+    open(path, "wb").write(f)
+
+
+def run(emu, pkg, ms, keys, at, raw=None):
     """the breakpoint hits: [(pc, step)]"""
     pcs = [at["fm1_alnk0_irq"][0], at["fm1_alnk0_irq"][1], at["draw"][0], at["draw"][1], at["song_start"]]
     env = dict(os.environ, FM1_BREAK_MAX="200000", FM1_BREAK_PCS=",".join(pcs[1:]))
@@ -90,7 +109,12 @@ def run(emu, pkg, ms, keys, at):
     out = []
     with tempfile.TemporaryDirectory() as wd:
         os.makedirs(os.path.join(wd, "work"))
-        p = subprocess.Popen([emu, "--fwsc", os.path.abspath(pkg), "--ms", str(ms), "--keys", keys, "--break-pc", pcs[0]],
+        boot = ["--fwsc", os.path.abspath(pkg)]
+        if raw:                                 # (the app itself, build/vavehero.bin beside the package)
+            app = os.path.splitext(os.path.abspath(pkg))[0] + ".bin"
+            own_flash(app, raw, os.path.join(wd, "flash.bin"))
+            boot = ["--bin", app, "--flash", "flash.bin"]
+        p = subprocess.Popen([emu] + boot + ["--ms", str(ms), "--keys", keys, "--break-pc", pcs[0]],
                              cwd=wd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace")
         for ln in p.stdout:
             m = hit.match(ln)
@@ -155,13 +179,17 @@ def report(name, hits, at, start_ms, ci):
 
 def main():
     argv = sys.argv[1:]
-    only = None
+    only = own = None
     if "--only" in argv:
         i = argv.index("--only")
         only = argv[i + 1] if i + 1 < len(argv) else None
         del argv[i:i + 2]
+    if "--own" in argv:
+        i = argv.index("--own")
+        own = argv[i + 1] if i + 1 < len(argv) else None
+        del argv[i:i + 2]
     args = [a for a in argv if not a.startswith("--")]
-    if len(args) != 2 or only not in (None, "demo", "flood"):
+    if len(args) != 2 or only not in (None, "demo", "flood", "own") or (only == "own" and not own):
         sys.exit(__doc__)
     pkg, dis = args
     ci = "--ci" in argv
@@ -172,6 +200,8 @@ def main():
         ok &= report("demo", run(emu, pkg, 7000, "1600:FX", at), at, 2000, ci)
     if only in (None, "flood"):
         ok &= report("flood", run(emu, pkg, 5500, flood_keys(), at), at, 2000, ci)
+    if own and only in (None, "own"):           # the splash, SONGS, the ninth (the first of yours), AUTO, PLAY
+        ok &= report("own", run(emu, pkg, 8000, "500:PLAY,900:enc0:+8,1100:SEQ,1300:PLAY", at, raw=own), at, 3000, ci)
     sys.exit(0 if ok or not ci else 1)
 
 

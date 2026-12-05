@@ -74,8 +74,15 @@ A song is an ordinary MIDI file: channel 1 is the part you play, and the other c
 the browser version to get a report and play it right away. How to make one: [docs/songs.md](docs/songs.md). The
 built-in songs in [songs/](songs/) work as templates.
 
-Then send it in, in an [issue](https://github.com/joakimskurk/fm1vavehero/issues) or a pull request to `songs/`.
-Only songs of your own, not covers, and say that it may be shared under the GPL-3.0.
+Put it on your FM-1 from [the install page](https://joakimskurk.github.io/fm1vavehero/#own): press Connect, pick the
+`.mid`, press Send. It comes after the built-in songs in the song list, with a violet number. There is room for eight;
+a long song takes two of the eight places. The FM-1 checks each song before it saves it and every time it reads it,
+never saves over another song, and if it ever crashes as it starts, it starts without your songs the next time
+([D20](docs/DECISIONS.md)).
+
+Made one you like? Send it in, in an [issue](https://github.com/joakimskurk/fm1vavehero/issues) or a pull request to
+`songs/`, and it may become one of the built-in songs. Only songs of your own, not covers, and say that it may be
+shared under the GPL-3.0.
 
 ## For developers
 

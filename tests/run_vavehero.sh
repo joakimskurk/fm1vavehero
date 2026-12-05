@@ -14,6 +14,8 @@ run() { echo "== $1"; shift; "$@" || fail=1; }
 if command -v node >/dev/null 2>&1; then
     run "firmware/gen/kf_tables.h is what tools/gen_kf_tables.mjs makes from the reference" node tools/gen_kf_tables.mjs --check
     run "firmware/gen/kf_songs.h is what the reference's import makes of songs/ (tools/mid2vavehero.mjs)" node tools/mid2vavehero.mjs --check
+    run "web/vhsong.js is what tools/vhsong.mjs makes of the reference's import and tools/vhsong_lib.mjs (D20)" node tools/vhsong.mjs web --check
+    run "the built-in songs packed as your own songs are (D20: tools/vhsong.mjs builtins)" sh -c "node tools/vhsong.mjs builtins build/vhs >/dev/null"
 fi
 if python3 -c 'import numpy' 2>/dev/null && [ -f "${INTER:-/usr/share/fonts/opentype/inter/InterDisplay-BlackItalic.otf}" ]; then
     run "firmware/gen/kf_splash.h is what tools/gen_splash.py draws" python3 tools/gen_splash.py --check
@@ -49,6 +51,12 @@ PY
 run "the rules compile without a warning (-Wextra -Werror)" \
     cc -O1 -Wall -Wextra -Werror -Wno-unused-function -Ifirmware/src -Ifirmware/gen -o build/kf_game_test tests/kf/kf_game_test.c
 run "the rules: every song on autoplay 100 %, late, wrong, black and outside keys, a broken hold" build/kf_game_test
+if [ -f build/vhs/song0.vhs ]; then
+    run "your own songs (kf_lib.h) compile without a warning (-Wextra -Werror)" \
+        cc -O1 -Wall -Wextra -Werror -Wno-unused-function -Ifirmware/src -Ifirmware/gen -o build/kf_lib_test tests/kf/kf_lib_test.c
+    run "your own songs (D20): the packed built-in songs read as the firmware's tables, the link, damaged songs played" \
+        sh -c "build/kf_lib_test build/vhs build/vhs/extreme.vhs | tail -4"
+fi
 run "the app on the host: the default script" sh tests/run_host.sh
 run "the game on the host: splash, DEMO, songs, a song, MIDI MODE" sh tests/run_host.sh tests/kf/game.txt
 run "the screens are there" sh -c 'for t in 600 2500 7400 10543 17143 17943; do test -s build/host/vavehero-$t.png || exit 1; done'
@@ -60,10 +68,20 @@ run "D18: KNOB 3 in a song is the note speed: the same moment drawn at 1X and 1.
     "sh tests/run_host.sh tests/kf/notes-1x.txt >/dev/null && cp build/host/vavehero-7000.png build/host/notes-1x.png && sh tests/run_host.sh tests/kf/notes-15x.txt >/dev/null && ! cmp -s build/host/vavehero-7000.png build/host/notes-1x.png"
 run "D19: KNOB 1 moves the keys, GLO in a song (SPREAD on and off on AUTO)" sh -c \
     "sh tests/run_host.sh tests/kf/keys.txt >/dev/null && for t in 700 9300 16300; do test -s build/host/vavehero-\$t.png || exit 1; done"
+if [ -f build/vhs/extreme.vhs ]; then
+    run "your own songs in the app (D20): a .mid sent over the link, listed, played to its results, BUSY, deleted, the safe start" \
+        sh -c "node tests/kf/own_app.mjs build/host/vavehero build/host/own build/vhs/extreme.vhs"
+fi
 run "the sound file is there and not empty" test -s "$OUT/vavehero.wav"
 if [ -f build/vavehero.fwsc ]; then                 # (CI builds the package before the tests)
     run "the site (web/make_site.py): the page with the installer, the package, the game in the browser, the cheat sheet, the video, the link preview" sh -c \
-        "python3 web/make_site.py build/vavehero.fwsc test build/site-test >/dev/null && test -s build/site-test/index.html && test -s build/site-test/play.html && test -s build/site-test/cheat.html && test -s build/site-test/screens/vavehero.mp4 && test -s build/site-test/screens/og.png && grep -q 'property=.og:image. content=.https://.*/screens/og.png' build/site-test/index.html && grep -q 'id=.ack.' build/site-test/index.html && grep -q 'disabled = on || !image || !\$(.ack.).checked' build/site-test/index.html && ! grep -q '/\*META\*/\|/\*LIB\*/' build/site-test/index.html"
+        "python3 web/make_site.py build/vavehero.fwsc test build/site-test >/dev/null && test -s build/site-test/index.html && test -s build/site-test/play.html && test -s build/site-test/cheat.html && test -s build/site-test/screens/vavehero.mp4 && test -s build/site-test/screens/og.png && grep -q 'property=.og:image. content=.https://.*/screens/og.png' build/site-test/index.html && grep -q 'id=.ack.' build/site-test/index.html && grep -q 'disabled = on || !image || !\$(.ack.).checked' build/site-test/index.html && grep -q 'const VHSONG = ' build/site-test/index.html && ! grep -q '/\*META\*/\|/\*LIB\*/' build/site-test/index.html"
+    if node -e "require('playwright')" 2>/dev/null; then
+        run "the FM-1's end of the song link on stdin (tests/kf/kl_serve.c: kf_lib.h as it is) compiles without a warning" \
+            cc -O1 -Wall -Wextra -Werror -Wno-unused-function -Ifirmware/src -Ifirmware/gen -o build/kl_serve tests/kf/kl_serve.c
+        run "your songs from the page (D20, Chromium): connect, pick, send, send again, BUSY, full, remove, the safe start, an older VaveHero" \
+            sh -c "node tests/kf/own_page.mjs \"\$PWD/build/site-test\" build/kl_serve build/site-test-own >build/site-test-own.txt 2>&1 || { grep -v '^ok\|kl_serve: event' build/site-test-own.txt | tail -20; exit 1; }"
+    fi
 fi
 
 # the sanitizers: the whole app, through every script and two random ones (tests/kf/fuzz.py: buttons, encoders, keys,
@@ -84,6 +102,14 @@ if echo 'int main(void) { return 0; }' | gcc $SAN -x c - -o build/san/probe 2>/d
         run "under the sanitizers: ${s}" sh -c "build/san/vavehero build/san/run ${arg} >/dev/null 2>build/san/err.txt || { tail -30 build/san/err.txt; exit 1; }"
     done
     rm -f build/san/run-*.ppm build/san/run.wav
+    if [ -f build/vhs/extreme.vhs ]; then
+        run "under the sanitizers: your own songs in the app (tests/kf/own_app.mjs: the extreme song too)" sh -c \
+            "node tests/kf/own_app.mjs build/san/vavehero build/san/own build/vhs/extreme.vhs >build/san/own.txt 2>&1 || { tail -30 build/san/own.txt; exit 1; }"
+        run "under the sanitizers: your own songs, 6000 damaged ones played (tests/kf/kf_lib_test.c)" sh -c "
+            gcc $SAN -Wall -Wno-unused-function -Ifirmware/src -Ifirmware/gen -o build/san/kf_lib_test tests/kf/kf_lib_test.c &&
+            build/san/kf_lib_test build/vhs build/san/extreme.vhs 6000 >build/san/lib.txt 2>&1 || { tail -30 build/san/lib.txt; exit 1; }"
+        rm -f build/san/own-*.ppm build/san/own*.wav
+    fi
     run "the engine and the rules with the sanitizers: the patch tour, the worst case, every song on autoplay" sh -c "
         gcc $SAN -Wall -Wno-unused-function -Ifirmware/src -Ifirmware/gen -o build/san/kf_render tests/kf/kf_render.c -lm &&
         gcc $SAN -Wall -Wno-unused-function -Ifirmware/src -Ifirmware/gen -o build/san/kf_game_test tests/kf/kf_game_test.c &&

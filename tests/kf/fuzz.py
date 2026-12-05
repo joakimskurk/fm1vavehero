@@ -9,12 +9,31 @@ it whatever it likes. Seeded, so a failure can be run again.
   - MIDI on every channel: notes (the keyswitch notes 0-11 too, the OP note), velocity 0, any status byte with any
     data (CC, program change, pitch bend, SysEx bytes, real time), clocks at a random tempo, START, STOP
   - long stretches in a song (PLAY from the songs), and now and then MIDI MODE (SELECT to its row)
+  - the own-song link (D20, kf_lib.h): its frames well made and not (HELLO, DELETE, a BEGIN with DATA and COMMIT of
+    rubbish, any command with any bytes), in a song and out of one
 
 Run it under the sanitizers (tests/run_vavehero.sh): any out-of-bounds access or undefined behaviour stops the run.
 
     python3 tests/kf/fuzz.py SEED [SECONDS] > script.txt"""
 import random
 import sys
+
+
+def link(cmd, seq, body):
+    """a frame of the own-song link (tools/vhsong_lib.mjs linkFrame): F0 7D 56 48 cmd, the body packed 7-bit, F7"""
+    b = [seq & 0xFF] + list(body)
+    b.append(~sum(b) & 0xFF)
+    out, acc, nb = [], 0, 0
+    for x in b:
+        acc |= x << nb
+        nb += 8
+        while nb >= 7:
+            out.append(acc & 0x7F)
+            acc >>= 7
+            nb -= 7
+    if nb:
+        out.append(acc & 0x7F)
+    return " ".join(f"{x:02X}" for x in [0xF0, 0x7D, 0x56, 0x48, cmd] + out + [0xF7])
 
 BTN = {"OCT-": 0, "OCT+": 1, "FX": 2, "SEL": 3, "ENV": 4, "LFO": 5, "EDIT": 6, "GLO": 7, "HOME": 8, "SAVE": 9,
        "ARP": 10, "SEQ": 11, "PLAY": 12, "REC": 13}
@@ -59,6 +78,23 @@ def main():
             vel = r.choice([0, 1, 64, 100, 127]) if on else r.randrange(128)
             out.append(f"{t} midi {(0x90 if on else 0x80) | ch:#x} {note} {vel}")
             t += r.choice([0, 0, 1, 5, 20, 60])
+        elif mode < .97:                        # the own-song link (D20)
+            kind, seq = r.random(), r.randrange(256)
+            if kind < .3:
+                out.append(f"{t} sysex {link(1, seq, [])}")
+            elif kind < .45:
+                out.append(f"{t} sysex {link(5, seq, [r.randrange(10)])}")
+            elif kind < .7:                     # a song of rubbish: BEGIN, DATA, COMMIT
+                n = r.randrange(60, 2000) // 4 * 4
+                out.append(f"{t} sysex {link(2, seq, [r.randrange(9), n & 255, n >> 8] + [r.randrange(256) for _ in range(4)])}")
+                for o in range(0, n, 512):
+                    k = min(512, n - o)
+                    out.append(f"{t + 1 + o // 512} sysex {link(3, seq + 1, [o & 255, o >> 8] + [r.randrange(256) for _ in range(k)])}")
+                out.append(f"{t + 10} sysex {link(4, seq + 2, [])}")
+            else:                               # any command, any bytes
+                b = " ".join(f"{r.randrange(128):02X}" for _ in range(r.randrange(0, 40)))
+                out.append(f"{t} sysex F0 7D 56 48 {r.randrange(10):02X} {b} F7")
+            t += r.randint(5, 60)
         else:                                   # anything else on the wire
             kind = r.random()
             if kind < .3:

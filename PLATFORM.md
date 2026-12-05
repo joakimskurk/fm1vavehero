@@ -37,12 +37,13 @@ Kept small, so a later Dinghy can be merged by diffing these files.
 | `.github/workflows/release.yml` | replaced by `build.yml` (zvenson/fm1-build, as RoboSeq and SkurkyMello) |
 | `firmware/src/usb.c` | `usb_retry` waits the 25 ms between `fm1_usb_reset` and the attach without blocking (`usb_attach_after_reset`); boot and recovery keep `usb_start`, which waits at once. Without a USB host (a power bank, a charger) the busy wait stalled the main loop for ~30 ms every second, measured in fm1-emu: frames skipped, key presses stamped late |
 | `firmware/hal/fm1_input.h` | `FM1_NOTE_EDGE(key, down)`, called in the scan (the timer ISR) as a note key's edge is debounced; a no-op unless the app defines it. VaveHero stamps each press and release with it |
-| `tests/host.c` | calls `FM1_NOTE_EDGE` for each key a script moves, as the FM-1's scan does |
+| `tests/host.c` | calls `FM1_NOTE_EDGE` for each key a script moves, as the FM-1's scan does; the slots side by side as in flash, with `platform.c`'s new functions; a script line `T sysex HEX ..` sends a SysEx frame, and the answers are printed (`SysEx out ..`) |
+| `firmware/src/platform.c` | your own songs (D20): `slots_load`, `slots_save` (a song across `k` slots side by side, one header), `slot_size` (the bytes saved from a slot, -1 none), `slot_clear` (its first sector erased); `app_sysex_get`, `app_sysex_done`, `app_sysex_send` (the USB SysEx frames, through `usb.c`'s `ota_frame_*` and `ota_wire_send`); `platform_poll` calls the app's `APP_SYSEX()`, if it defines one, before `ota_service` |
 
 Nothing else in `firmware/hal/`, `firmware/loader/`, `firmware/app.ld`, `firmware/src/` or `tests/` is changed. Checked
 file by file against upstream `14cda7a` (0.6.1) on 2026-11-27: `firmware/hal/`, `firmware/loader/`, `firmware/app.ld`,
-`lcd.c` and `midi_uart.c` are upstream's; `usb.c` and `tests/host.c` are upstream's with the changes in this table; the
-kit files above are not here.
+`lcd.c` and `midi_uart.c` are upstream's; `usb.c`, `platform.c` and `tests/host.c` are upstream's with the changes in
+this table; the kit files above are not here.
 
 ## Updating Dinghy
 

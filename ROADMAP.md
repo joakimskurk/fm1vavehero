@@ -99,6 +99,8 @@ but the audio is the tight part, so it is measured first.
 - [ ] MIDI MODE PREVIEW in firmware, and the LEDs for channel 1. To be tested with a DAW against fm1-emu and then on a
       real FM-1.
 - [x] Note maps in firmware, and the best result in flash (AUTO is not saved)
+- [x] Your own songs from the install page (D20): a `.mid` sent over USB into the slots, checked by the FM-1 before it
+      is saved and every time it is read, listed after the built-in songs
 - [ ] The game engine is ready for LINK from the first version: START, clock and score go through one module
 - [x] Host tests (`make test`) and `.fwsc` with attestation in CI
 - [ ] fm1-emu in strict mode, and a calibration screen for the latency

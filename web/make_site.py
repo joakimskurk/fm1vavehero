@@ -2,8 +2,9 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """VaveHero's site (GitHub Pages): its page, its installer in the browser, the firmware, the game in the browser.
 
-  index.html                    web/index.html with fm1pkg.js, fm1ota.js (SLOOP's, unchanged) and the metadata
-                                inlined: the installer (Web MIDI, Chrome or Edge), the game, the controls, the links
+  index.html                    web/index.html with fm1pkg.js, fm1ota.js (SLOOP's, unchanged), vhsong.js (your own
+                                songs, D20: tools/vhsong.mjs web) and the metadata inlined: the installer (Web MIDI,
+                                Chrome or Edge), your songs on the FM-1, the game, the controls, the links
   firmware/vavehero-VER.fwsc    the package the page installs (its SHA-256 in the page: a damaged download is
                                 never offered)
   play.html                     the reference (reference/vavehero.html): the game in the browser, no FM-1 needed
@@ -56,8 +57,7 @@ def main(pkg, version, out):
     name = f"vavehero-{re.sub(r'[^A-Za-z0-9.-]', '-', version)}.fwsc"
     meta = json.dumps({"version": version, "product": product, "pkg": "firmware/" + name,
                        "sha256": hashlib.sha256(raw).hexdigest(), "size": len(raw)})
-    lib = strip_module((HERE / "fm1pkg.js").read_text(encoding="utf-8")) + "\n" + \
-        strip_module((HERE / "fm1ota.js").read_text(encoding="utf-8"))
+    lib = "\n".join(strip_module((HERE / f).read_text(encoding="utf-8")) for f in ("fm1pkg.js", "fm1ota.js", "vhsong.js"))
     html = (HERE / "index.html").read_text(encoding="utf-8")
     for mark in ("/*LIB*/", "/*META*/"):
         if html.count(mark) != 1:

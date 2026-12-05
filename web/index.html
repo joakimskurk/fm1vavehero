@@ -26,7 +26,7 @@
 <link rel="icon" href="screens/logo.png">
 <style>
   :root { --bg: #0c041e; --panel: #1d0d38; --line: #47226f; --fg: #f4eefa; --dim: #a58ccc;
-          --neon: #ff4fd8; --cyan: #5fe3ff; --amber: #ffb347; --good: #6ee7a0; --bad: #ff6b5a; }
+          --neon: #ff4fd8; --cyan: #5fe3ff; --amber: #ffb347; --good: #6ee7a0; --bad: #ff6b5a; --violet: #b48cff; }
   * { box-sizing: border-box; }
   html { -webkit-text-size-adjust: 100%; }
   html { background: var(--bg); }
@@ -88,11 +88,53 @@
   .coffee a { display: inline-block; padding: 10px 18px; border-radius: 8px; background: #ffdd00; color: #1b1309;
               font-weight: 700; text-decoration: none; }
   .coffee a:hover { background: #ffe74d; }
+  .ownlead { margin: 0 0 12px; }
+  .btn2 { font: 700 15px/1 inherit; font-family: inherit; padding: 12px 20px; border: 2px solid var(--cyan);
+          background: transparent; color: var(--cyan); letter-spacing: .06em; text-transform: uppercase; cursor: pointer; }
+  .btn2:hover:not(:disabled) { background: var(--cyan); color: #06121a; }
+  .btn2:disabled { border-color: var(--line); color: var(--dim); cursor: default; }
+  .btn2.warn { border-color: var(--bad); color: var(--bad); }
+  .btn2.warn:hover:not(:disabled) { background: var(--bad); color: #1a0430; }
+  .btn2.small { padding: 7px 12px; font-size: 13px; }
+  #ownStatus { margin: 12px 0 0; min-height: 1.6em; }
+  #ownStatus.good { color: var(--good); } #ownStatus.bad { color: var(--bad); }
+  .safe { margin: 14px 0 0; padding: 12px 16px; border-left: 3px solid var(--bad); background: #2a0d2c; }
+  .safe p { margin: 0 0 10px; }
+  .ownhead { display: flex; justify-content: space-between; gap: 12px; margin: 18px 0 6px; }
+  .ownhead span { color: var(--dim); font-size: 14px; }
+  .slots { list-style: none; margin: 0; padding: 0; }
+  .slots li { display: flex; align-items: center; gap: 12px; border-top: 1px solid var(--line); padding: 8px 0; margin: 0; }
+  .slots .n { color: var(--violet); font-weight: 700; font-variant-numeric: tabular-nums; width: 1.6em; flex: none; }
+  .slots .t { flex: 1; min-width: 0; font-family: ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+  .slots .m { color: var(--dim); font-size: 13px; white-space: nowrap; }
+  .slots li.free .t { color: var(--dim); font-family: inherit; }
+  .pick { display: block; margin: 18px 0 0; padding: 18px; border: 2px dashed var(--line); text-align: center;
+          cursor: pointer; color: var(--cyan); font-weight: 700; }
+  .pick:hover, .pick.over { border-color: var(--cyan); background: #170a2e; }
+  .pick small { display: block; color: var(--dim); font-weight: 400; font-size: 13px; }
+  .pick input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .pick:focus-within { outline: 2px solid var(--cyan); outline-offset: 2px; }
+  .song { margin: 12px 0 0; padding: 14px 16px; background: #150930; border-left: 3px solid var(--violet); }
+  .song.bad { border-left-color: var(--bad); }
+  .song.done { border-left-color: var(--good); }
+  .song .top { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .song .title { font: 700 17px/1.3 ui-monospace, Menlo, Consolas, monospace; }
+  .song .lvl { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 9px; background: var(--amber); color: #1a0430; }
+  .song .file { color: var(--dim); font-size: 13px; margin-left: auto; overflow-wrap: anywhere; }
+  .song .facts2 { color: var(--dim); font-size: 14px; margin: 4px 0 0; }
+  .song ul { margin: 8px 0 0; padding-left: 20px; font-size: 14px; color: var(--amber); }
+  .song details { margin: 6px 0 0; } .song details li { color: var(--dim); }
+  .song .msg { margin: 8px 0 0; font-size: 14px; }
+  .song.bad .msg { color: var(--bad); } .song.done .msg { color: var(--good); }
+  .song .acts { display: flex; gap: 8px; margin: 10px 0 0; flex-wrap: wrap; align-items: center; }
+  .song progress { margin: 10px 0 0; }
   footer { margin-top: 48px; border-top: 1px solid var(--line); padding-top: 16px; color: var(--dim); font-size: 13px; }
   footer p { margin: 0 0 8px; }
   @media (max-width: 560px) {
     .hero img { width: 100%; }
     td:first-child { white-space: normal; }
+    .slots li { flex-wrap: wrap; row-gap: 2px; }
+    .slots .m { order: 3; flex-basis: 100%; padding-left: calc(1.6em + 12px); }
   }
 </style>
 </head>
@@ -151,6 +193,35 @@
     firmware, use M-VAVE's updater M-UPGRADE; if its sounds look wrong afterwards, use Reset Patches in its System menu.
     To move on to another custom firmware, go back to the official one first.</p>
 
+  <h2 id="own">Your songs on the FM-1</h2>
+  <div class="box" id="ownBox">
+    <p class="ownlead">Put your own songs on the FM-1, next to the eight built-in ones. A song is a MIDI file
+      (<code>.mid</code>): channel 1 is the part you play, the other channels are the band
+      (<a href="#songs">how to make one</a>). There is room for eight, fewer if they are long.</p>
+    <ol>
+      <li>Install VaveHero above, and leave the FM-1 on its song list.</li>
+      <li>Press <b>Connect</b> to see the songs on it.</li>
+      <li>Pick your MIDI files, and press <b>Send</b> on each.</li>
+    </ol>
+    <button id="ownGo" class="btn2" disabled>Connect</button>
+    <p id="ownStatus">Waiting for the page to load…</p>
+    <div id="ownSafe" class="safe" hidden>
+      <p>The FM-1 crashed the last time it started, so this time it started without your songs. Switch it off and
+        on to try them again. If it crashes again, remove them all here.</p>
+      <button id="ownWipe" class="btn2 warn">Remove all my songs</button>
+    </div>
+    <div id="ownList" hidden>
+      <div class="ownhead"><b>On the FM-1</b><span id="ownFree"></span></div>
+      <ul id="ownSlots" class="slots"></ul>
+    </div>
+    <label class="pick" id="ownPick"><input type="file" id="ownFile" accept=".mid,.midi,audio/midi,audio/x-midi" multiple>
+      <span>Pick MIDI files</span> <small>or drop them here</small></label>
+    <div id="ownSongs"></div>
+  </div>
+  <p class="small">Your songs stay on the FM-1 when you install a new version of VaveHero. Another firmware may write
+    over them, so keep your MIDI files. Each song is checked before it is saved, and again every time the FM-1 reads
+    it. If the FM-1 ever crashes as it starts, it starts without your songs the next time.</p>
+
   <h2>Playing it</h2>
   <table>
     <tr><td>PLAY</td><td>Start a song, or pause it. On the title screen, FX plays a demo.</td></tr>
@@ -180,10 +251,11 @@
 
   <h2 id="songs">Your songs in VaveHero</h2>
   <p>A song is an ordinary MIDI file: channel 1 is the part you play, the other channels are the band. Try yours in
-    the <a href="play.html">browser version</a>, then send it in an
-    <a href="https://github.com/joakimskurk/fm1vavehero/issues">issue on GitHub</a>. Your own songs only, not covers,
-    and say that it may be shared under the GPL-3.0. How to make one:
-    <a href="https://github.com/joakimskurk/fm1vavehero/blob/HEAD/docs/songs.md">making your own songs</a>.</p>
+    the <a href="play.html">browser version</a>, and put it on your FM-1 <a href="#own">from this page</a>. How to
+    make one: <a href="https://github.com/joakimskurk/fm1vavehero/blob/HEAD/docs/songs.md">making your own songs</a>.</p>
+  <p>Made one you like? Send it in an <a href="https://github.com/joakimskurk/fm1vavehero/issues">issue on GitHub</a>,
+    and it may become one of the built-in songs. Your own songs only, not covers, and say that it may be shared under
+    the GPL-3.0.</p>
 
   <h2>More</h2>
   <ul class="links">
@@ -260,11 +332,14 @@ const step = (k, a) => {
   if (k === "done") { $("bar").value = 100; say("done", "", "good"); return; }
   if (["start", "verify", "loader", "write", "reboot"].includes(k)) say(k);
 };
+let midiAccess = null;                             /* (one for the installer and the songs) */
+const getMidi = async () => midiAccess || (midiAccess = await navigator.requestMIDIAccess({ sysex: true }));
 $("go").addEventListener("click", async () => {
-  if (writing || !$("ack").checked) return;
+  if (writing || own.busy || !$("ack").checked) return;
   lock(true);
+  ownDrop(OWN.installing);                         /* (the installer takes the FM-1's port) */
   let midi;
-  try { midi = await navigator.requestMIDIAccess({ sysex: true }); }
+  try { midi = await getMidi(); }
   catch (e) { say("denied", "", "bad"); lock(false); return; }
   try {
     const up = new Updater(midi, log);
@@ -280,7 +355,263 @@ $("go").addEventListener("click", async () => {
     log(String(e && e.stack || e));
   }
   lock(false);
+  ownSay("Press Connect to see the songs on the FM-1.");
 });
+
+/* ---- your songs on the FM-1 (D20): web/vhsong.js turns a .mid into the song the FM-1 keeps (the browser version's
+   own import), and talks to VaveHero over the same USB MIDI port (firmware/src/kf_lib.h: HELLO, BEGIN, DATA, COMMIT,
+   DELETE). The FM-1 checks every song itself before it saves it, and never saves over another song. */
+const V = VHSONG, LEVELS = ["EASY", "MED", "HARD", "EXP"];
+const own = { dev: null, hello: null, seq: 0, busy: false, songs: [], note: "" };
+const OWN = {
+  nomidi: TEXT.nomidi, denied: TEXT.denied,
+  notfound: "FM-1 not found. Check the USB cable, close other apps that use MIDI, and press Connect again.",
+  other: "The FM-1 runs another firmware. Install VaveHero above first: ",
+  old: "This VaveHero cannot take songs yet. Install the new version above, then press Connect again.",
+  lost: "The FM-1 stopped answering. Check the cable, and press Connect again.",
+  ready: "Connected.", installing: "Installing: wait for it to finish.",
+};
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const ownSay = (t, cls = "") => { own.note = t; const s = $("ownStatus"); s.textContent = t; s.className = cls; };
+const kb = (n) => `${(n / 1024).toFixed(1)} KB`;
+const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
+const ownLost = () => { ownDrop(OWN.lost, "bad"); };
+function ownDrop(text, cls) {                       /* (the port is left open: fm1ota.js Link.close) */
+  if (own.dev) own.dev.link.close();
+  own.dev = null; own.hello = null;
+  if (text !== undefined) ownSay(text, cls);
+  ownRender();
+}
+/* one command and its answer (the same seq), asked again once if no answer came; null: none */
+async function ask(cmd, bytes, ms = 2000, tries = 2) {
+  for (let t = 0; t < tries; t++) {
+    const dev = own.dev;
+    if (!dev || dev.link.lost) return null;
+    const seq = own.seq = (own.seq + 1) & 0xFF;
+    if (!dev.link.send(V.linkFrame(cmd, seq, bytes))) return null;
+    const end = Date.now() + ms;
+    while (Date.now() < end) {
+      const p = await dev.link.read(end - Date.now());
+      if (!p) break;
+      const a = V.linkParse(p);
+      if (a && a.cmd === cmd && a.seq === seq) return a;
+    }
+  }
+  return null;
+}
+async function hello() {
+  const a = await ask(V.LINK.HELLO, []);
+  if (!a || a.status) return null;
+  own.hello = V.parseHello(a.bytes);
+  for (const s of own.songs) if (s.made) s.made.check = V.checkSong(s.made.data, own.hello.builtin);
+  return own.hello;
+}
+/* the list on the FM-1: the built-in songs, then yours in slot order, then MIDI MODE */
+function listed(h) {
+  const out = [];
+  h.slots.forEach((s, i) => { if (s.used === 1) out.push({ ...s, slot: i, n: h.builtin.length + 1 + out.length }); });
+  return out;
+}
+const onFm1 = (m) => own.hello && listed(own.hello).find((s) => s.hash === m.hash && s.title === m.title);
+/* where a song of `need` slots goes: over the song it replaces (`old`) if it fits there, else into free slots; a
+   one-slot song into a lone free slot first, so two side by side stay for a long one. -1: no room */
+function place(slots, need, old) {
+  const oldSpan = old >= 0 ? V.span(slots[old].len) : 0;
+  const fits = (i) => {
+    if (i + need > slots.length || slots[i].used === 2) return false;
+    for (let k = 0; k < need; k++) if (slots[i + k].used && !(i === old && k < oldSpan)) return false;
+    return true;
+  };
+  if (old >= 0 && fits(old)) return old;
+  const free = (i) => i >= 0 && i < slots.length && !slots[i].used;
+  if (need === 1) for (let i = 0; i < slots.length; i++) if (free(i) && !free(i - 1) && !free(i + 1)) return i;
+  for (let i = 0; i < slots.length; i++) if (fits(i)) return i;
+  return -1;
+}
+function ownRender() {
+  const h = own.hello, on = !!(own.dev && h);
+  $("ownGo").disabled = own.busy || writing || !navigator.requestMIDIAccess;
+  $("ownGo").textContent = on ? "Refresh" : "Connect";
+  $("ownSafe").hidden = !(on && h.safe);
+  $("ownWipe").disabled = own.busy;
+  $("ownList").hidden = !on || h.safe;
+  if (on && !h.safe) {
+    const ul = $("ownSlots"), mine = listed(h), used = h.slots.filter((s) => s.used).length;
+    ul.replaceChildren();
+    $("ownFree").textContent = `${h.slots.length - used} of ${h.slots.length} slots free`;
+    if (!mine.length) { const li = el("li", "free"); li.append(el("span", "t", "None yet: pick a MIDI file below.")); ul.append(li); }
+    for (const s of mine) {
+      const li = el("li");
+      const rm = el("button", "btn2 small", "Remove");
+      rm.disabled = own.busy;
+      rm.addEventListener("click", () => ownRemove(s));
+      li.append(el("span", "n", String(s.n).padStart(2, "0")), el("span", "t", s.title),
+                el("span", "m", `${LEVELS[s.level] || "?"} · ${V.span(s.len)} slot${V.span(s.len) > 1 ? "s" : ""}`), rm);
+      ul.append(li);
+    }
+  }
+  const box = $("ownSongs");
+  box.replaceChildren();
+  for (const s of own.songs) {
+    const m = s.made, bad = !m || m.check || s.state === "bad";
+    const d = el("div", "song" + (s.state === "done" ? " done" : bad ? " bad" : ""));
+    const top = el("div", "top");
+    top.append(el("span", "title", m ? m.title : s.name));
+    if (m) top.append(el("span", "lvl", LEVELS[m.level]));
+    top.append(el("span", "file", s.name));
+    d.append(top);
+    if (m) {
+      const S = m.song;
+      d.append(el("p", "facts2", `${S.bpm} BPM · ${mmss(S.end * 60 / S.bpm)} · ${m.notes} notes to play · ` +
+        `${kb(m.data.length)}, ${V.span(m.data.length)} slot${V.span(m.data.length) > 1 ? "s" : ""}`));
+      if (m.report.warn && m.report.warn.length) {
+        const ul = el("ul");
+        for (const w of m.report.warn) ul.append(el("li", "", w));
+        d.append(ul);
+      }
+      if (m.report.info && m.report.info.length) {
+        const det = el("details"), ul = el("ul");
+        det.append(el("summary", "", "What the import found"));
+        for (const w of m.report.info) ul.append(el("li", "", w));
+        det.append(ul);
+        d.append(det);
+      }
+    }
+    let msg = s.msg;
+    if (!msg && !m) msg = "Could not read it: " + s.error;
+    else if (!msg && m.check === 14) msg = "It is one of the built-in songs: it is on the FM-1 already.";
+    else if (!msg && m.check) msg = "The FM-1 would not take it: " + V.CHECK_TEXT[m.check] + ".";
+    else if (!msg && onFm1(m)) msg = `On the FM-1, number ${String(onFm1(m).n).padStart(2, "0")}.`;
+    if (msg) d.append(el("p", "msg", msg));
+    if (s.state === "sending") { const p = el("progress"); p.max = 100; p.value = s.pct || 0; d.append(p); }
+    const acts = el("div", "acts");
+    if (m && !m.check) {
+      const replaces = own.hello && listed(own.hello).find((x) => x.title === m.title || x.hash === m.hash);
+      const send = el("button", "btn2 small", replaces ? "Send again" : "Send");
+      send.disabled = !on || own.busy || writing || h.safe;
+      send.title = on ? "" : "Connect first";
+      send.addEventListener("click", () => ownSend(s));
+      acts.append(send);
+    }
+    const x = el("button", "btn2 small", "Close");
+    x.disabled = s.state === "sending";
+    x.addEventListener("click", () => { own.songs = own.songs.filter((o) => o !== s); ownRender(); });
+    acts.append(x);
+    d.append(acts);
+    box.append(d);
+  }
+}
+async function ownConnect() {
+  if (own.busy || writing) return;
+  if (!navigator.requestMIDIAccess) { ownSay(OWN.nomidi, "bad"); return; }
+  own.busy = true; ownRender();
+  try {
+    let midi;
+    try { midi = await getMidi(); } catch (e) { ownSay(OWN.denied, "bad"); return; }
+    if (own.dev && !own.dev.link.lost && await hello()) { ownConnected(); return; }
+    ownDrop();
+    ownSay("Looking for the FM-1…");
+    const up = new Updater(midi, log);
+    const dev = await up.find((id) => !/^ota-/i.test(id.model));
+    if (!dev) { ownSay(OWN.notfound + up.seen(), "bad"); return; }
+    if (dev.id.text !== meta.product) { dev.link.close(); ownSay(OWN.other + dev.id.text, "bad"); return; }
+    own.dev = dev;
+    dev.link.drain();
+    if (!(await hello())) { ownDrop(OWN.old, "bad"); return; }
+    ownConnected();
+  } catch (e) {
+    ownDrop(OWN.lost, "bad"); log(String(e && e.stack || e));
+  } finally { own.busy = false; ownRender(); }
+}
+const ownConnected = () => own.hello.safe ? ownSay("Connected, but the FM-1 started without your songs.", "bad") : ownSay(OWN.ready, "good");
+const why = (a) => a.status === 6 ? V.STATUS_TEXT[6] + ": " + V.CHECK_TEXT[a.bytes[0]] : V.STATUS_TEXT[a.status] || `status ${a.status}`;
+async function ownSend(s) {
+  if (own.busy || writing || !own.dev) return;
+  own.busy = true; s.state = "sending"; s.pct = 0; s.msg = "Sending…"; ownRender();
+  const fail = (t) => { s.state = "bad"; s.msg = t; };
+  try {
+    const h = await hello();
+    if (!h) { ownLost(); fail(OWN.lost); return; }
+    if (h.safe) { fail(V.STATUS_TEXT[9]); return; }
+    const m = s.made, data = m.data, need = V.span(data.length);
+    if ((m.check = V.checkSong(data, h.builtin))) { fail("The FM-1 would not take it: " + V.CHECK_TEXT[m.check] + "."); return; }
+    if (data.length > h.max) { fail(V.STATUS_TEXT[3]); return; }
+    const old = h.slots.findIndex((x) => x.used === 1 && (x.title === m.title || x.hash === m.hash));
+    const slot = place(h.slots, need, old);
+    if (slot < 0) {
+      fail(need > 1 ? "No room: this song needs two slots side by side. Remove a song first." : "No room: remove a song first.");
+      return;
+    }
+    const c = V.crc32(data), n = data.length;
+    let a = await ask(V.LINK.BEGIN, [slot, n & 255, n >> 8, c & 255, (c >>> 8) & 255, (c >>> 16) & 255, c >>> 24]);
+    if (!a) { ownLost(); fail(OWN.lost); return; }
+    if (a.status) { fail("Not saved: " + why(a) + "."); return; }
+    for (let o = 0; o < n; o += h.chunk) {
+      a = await ask(V.LINK.DATA, [o & 255, o >> 8, ...data.subarray(o, o + h.chunk)]);
+      if (!a) { ownLost(); fail(OWN.lost); return; }
+      if (a.status) { fail("Not saved: " + why(a) + "."); return; }
+      s.pct = Math.round(90 * (o + h.chunk) / n); ownRender();
+    }
+    s.msg = "Saving…"; ownRender();
+    a = await ask(V.LINK.COMMIT, [], 8000, 1);       /* (the flash: about half a second) */
+    const h2 = await hello();
+    const got = h2 && h2.slots[slot].used === 1 && h2.slots[slot].hash === m.hash && h2.slots[slot].len === n;
+    if (a && a.status) { fail("Not saved: " + why(a) + "."); return; }
+    if (!got) { if (!h2) ownLost(); fail(h2 ? "Not saved: the FM-1 did not keep it. Try again." : OWN.lost); return; }
+    if (old >= 0 && old !== slot) await ask(V.LINK.DELETE, [old]);   /* (the old version, once the new one is safe) */
+    await hello();
+    const it = onFm1(m);
+    s.state = "done"; s.msg = `Saved: number ${String(it ? it.n : "?").padStart(2, "0")} in the song list on the FM-1.`;
+  } catch (e) {
+    fail("Error: " + (e && e.message)); log(String(e && e.stack || e));
+  } finally { own.busy = false; s.pct = 100; ownRender(); }
+}
+async function ownRemove(x) {
+  if (own.busy || writing || !own.dev) return;
+  if (!confirm(`Remove ${x.title} from the FM-1?`)) return;
+  own.busy = true; ownRender();
+  try {
+    const a = await ask(V.LINK.DELETE, [x.slot]);
+    if (!a) { ownLost(); return; }
+    if (a.status) { ownSay("Not removed: " + why(a) + ".", "bad"); return; }
+    if (!(await hello())) { ownLost(); return; }
+    ownSay(`Removed ${x.title}.`, "good");
+  } finally { own.busy = false; ownRender(); }
+}
+async function ownWipe() {
+  if (own.busy || writing || !own.dev || !own.hello) return;
+  if (!confirm("Remove all your songs from the FM-1? The built-in songs stay.")) return;
+  own.busy = true; ownRender();
+  try {
+    for (let i = 0; i < own.hello.slots.length; i++) {
+      const a = await ask(V.LINK.DELETE, [i]);
+      if (!a) { ownLost(); return; }
+      if (a.status && a.status !== 2) { ownSay("Not removed: " + why(a) + ".", "bad"); return; }
+    }
+    ownSay("Your songs are removed. Switch the FM-1 off and on.", "good");
+  } finally { own.busy = false; ownRender(); }
+}
+async function ownAdd(files) {
+  for (const f of files) {
+    const s = { name: f.name, made: null, error: "", msg: "", state: "" };
+    try {
+      if (f.size > 1 << 20) throw new Error("it is over 1 MB: is it a MIDI file?");
+      s.made = V.makeSong(new Uint8Array(await f.arrayBuffer()), f.name, own.hello ? own.hello.builtin : []);
+    } catch (e) { s.error = e && e.message || String(e); }
+    own.songs.push(s);
+  }
+  ownRender();
+}
+$("ownGo").addEventListener("click", ownConnect);
+$("ownWipe").addEventListener("click", ownWipe);
+$("ownFile").addEventListener("change", (e) => { ownAdd([...e.target.files]); e.target.value = ""; });
+const pick = $("ownPick");
+pick.addEventListener("dragover", (e) => { e.preventDefault(); pick.classList.add("over"); });
+pick.addEventListener("dragleave", () => pick.classList.remove("over"));
+pick.addEventListener("drop", (e) => { e.preventDefault(); pick.classList.remove("over"); ownAdd([...e.dataTransfer.files]); });
+window.addEventListener("beforeunload", (e) => { if (own.busy && !writing) { e.preventDefault(); e.returnValue = "Sending a song. Do not close the page."; } });
+ownSay(navigator.requestMIDIAccess ? "Press Connect to see the songs on the FM-1." : OWN.nomidi, navigator.requestMIDIAccess ? "" : "bad");
+ownRender();
 </script>
 </body>
 </html>
