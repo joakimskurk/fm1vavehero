@@ -7,7 +7,8 @@
 //   connect; .mid files picked (a tune, a long one for two slots, a built-in song, one that is no MIDI file); sent; a
 //   tune sent again replaces itself; BUSY in a song; the slots filled until a long one finds no room; one removed;
 //   the safe start (remove them all); an older VaveHero (no answer); another firmware
-//   node tests/kf/own_page.mjs SITE_DIR KL_SERVE OUT_PREFIX
+//   and a site made for a release without them (OLD_SITE_DIR, e.g. 0.5): no song library shown, nothing broken
+//   node tests/kf/own_page.mjs SITE_DIR KL_SERVE OUT_PREFIX [OLD_SITE_DIR]
 import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
@@ -18,7 +19,7 @@ import { ROOT, SONG_FILES } from '../../tools/ref_import.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
-const [site, serveBin, out] = process.argv.slice(2);
+const [site, serveBin, out, oldSite] = process.argv.slice(2);
 let fails = 0;
 const check = (ok, what) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) fails++; };
 
@@ -30,11 +31,12 @@ const fm1Line = (l) => new Promise((r) => { waiting.push(r); fm1.stdin.write(l +
 
 // ---- the site, served
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.gif': 'image/gif', '.jpg': 'image/jpeg', '.mp4': 'video/mp4' };
-const http = createServer((q, a) => {
-  const p = join(site, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html'));
-  if (!p.startsWith(site) || !existsSync(p)) { a.writeHead(404); a.end(); return; }
+const serve = (dir) => createServer((q, a) => {
+  const p = join(dir, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html'));
+  if (!p.startsWith(dir) || !existsSync(p)) { a.writeHead(404); a.end(); return; }
   a.writeHead(200, { 'content-type': TYPES[extname(p)] || 'application/octet-stream' }); a.end(readFileSync(p));
 });
+const http = serve(site);
 await new Promise((r) => http.listen(0, '127.0.0.1', r));
 const url = `http://127.0.0.1:${http.address().port}/`;
 
@@ -166,6 +168,18 @@ await fm1Line('mute 0');
 await page.evaluate(() => { window.FM1_ID = 'FM-1_101'; });
 await page.locator('#ownGo').click();
 check(await until(async () => /another firmware/.test(await status()), 'other'), `another firmware: "${await status()}"`);
+
+// a site for a release without your songs: the page shows none of it, and installs as before
+if (oldSite) {
+  const old = serve(oldSite);
+  await new Promise((r) => old.listen(0, '127.0.0.1', r));
+  await page.goto(`http://127.0.0.1:${old.address().port}/`);
+  await page.waitForTimeout(500);
+  check(await page.locator('#ownSection').isHidden() && await page.locator('#ownLink').isHidden() &&
+        await page.locator('#go').isVisible() && !(await page.locator('a[href="#own"]').isVisible()),
+        'a release without your songs (0.5): no song library, no link to it, Install as before');
+  old.close();
+}
 
 await browser.close();
 http.close();

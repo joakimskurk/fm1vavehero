@@ -193,6 +193,7 @@
     firmware, use M-VAVE's updater M-UPGRADE; if its sounds look wrong afterwards, use Reset Patches in its System menu.
     To move on to another custom firmware, go back to the official one first.</p>
 
+  <section id="ownSection">                        <!-- (shown only with a package that takes songs: meta.songs) -->
   <h2 id="own">Your songs on the FM-1</h2>
   <div class="box" id="ownBox">
     <p class="ownlead">Put your own songs on the FM-1, next to the eight built-in ones. A song is a MIDI file
@@ -221,6 +222,7 @@
   <p class="small">Your songs stay on the FM-1 when you install a new version of VaveHero. Another firmware may write
     over them, so keep your MIDI files. Each song is checked before it is saved, and again every time the FM-1 reads
     it. If the FM-1 ever crashes as it starts, it starts without your songs the next time.</p>
+  </section>
 
   <h2>Playing it</h2>
   <table>
@@ -251,7 +253,8 @@
 
   <h2 id="songs">Your songs in VaveHero</h2>
   <p>A song is an ordinary MIDI file: channel 1 is the part you play, the other channels are the band. Try yours in
-    the <a href="play.html">browser version</a>, and put it on your FM-1 <a href="#own">from this page</a>. How to
+    the <a href="play.html">browser version</a><span id="ownLink">, and put it on your FM-1 <a href="#own">from this
+    page</a></span>. How to
     make one: <a href="https://github.com/joakimskurk/fm1vavehero/blob/HEAD/docs/songs.md">making your own songs</a>.</p>
   <p>Made one you like? Send it in an <a href="https://github.com/joakimskurk/fm1vavehero/issues">issue on GitHub</a>,
     and it may become one of the built-in songs. Your own songs only, not covers, and say that it may be shared under
@@ -611,6 +614,7 @@ pick.addEventListener("dragleave", () => pick.classList.remove("over"));
 pick.addEventListener("drop", (e) => { e.preventDefault(); pick.classList.remove("over"); ownAdd([...e.dataTransfer.files]); });
 window.addEventListener("beforeunload", (e) => { if (own.busy && !writing) { e.preventDefault(); e.returnValue = "Sending a song. Do not close the page."; } });
 ownSay(navigator.requestMIDIAccess ? "Press Connect to see the songs on the FM-1." : OWN.nomidi, navigator.requestMIDIAccess ? "" : "bad");
+if (!meta.songs) { $("ownSection").hidden = true; $("ownLink").hidden = true; }   /* (the package the page installs takes none) */
 ownRender();
 </script>
 </body>

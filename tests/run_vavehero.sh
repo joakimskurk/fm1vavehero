@@ -79,8 +79,9 @@ if [ -f build/vavehero.fwsc ]; then                 # (CI builds the package bef
     if node -e "require('playwright')" 2>/dev/null; then
         run "the FM-1's end of the song link on stdin (tests/kf/kl_serve.c: kf_lib.h as it is) compiles without a warning" \
             cc -O1 -Wall -Wextra -Werror -Wno-unused-function -Ifirmware/src -Ifirmware/gen -o build/kl_serve tests/kf/kl_serve.c
-        run "your songs from the page (D20, Chromium): connect, pick, send, send again, BUSY, full, remove, the safe start, an older VaveHero" \
-            sh -c "node tests/kf/own_page.mjs \"\$PWD/build/site-test\" build/kl_serve build/site-test-own >build/site-test-own.txt 2>&1 || { grep -v '^ok\|kl_serve: event' build/site-test-own.txt | tail -20; exit 1; }"
+        run "your songs from the page (D20, Chromium): connect, pick, send, send again, BUSY, full, remove, the safe start, an older VaveHero; none shown for 0.5" \
+            sh -c "python3 web/make_site.py build/vavehero.fwsc 0.5 build/site-old >/dev/null && grep -q '\"songs\": false' build/site-old/index.html && grep -q '\"songs\": true' build/site-test/index.html &&
+                   node tests/kf/own_page.mjs \"\$PWD/build/site-test\" build/kl_serve build/site-test-own \"\$PWD/build/site-old\" >build/site-test-own.txt 2>&1 || { grep -v '^ok\|kl_serve: event' build/site-test-own.txt | tail -20; exit 1; }"
     fi
 fi
 

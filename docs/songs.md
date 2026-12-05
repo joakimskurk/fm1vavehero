@@ -188,8 +188,9 @@ loaded. If not, P2's screen shows `SONG NOT HERE`.
 
 ## On the FM-1
 
-The built-in songs: `tools/mid2vavehero.mjs` turns `songs/` into a compact chart in the firmware. Your own: the
-[install page](https://joakimskurk.github.io/fm1vavehero/#own) turns your `.mid` into the same chart in the browser,
+The built-in songs: `tools/mid2vavehero.mjs` turns `songs/` into a compact chart in the firmware. Your own, from
+VaveHero 0.6 on: the [install page](https://joakimskurk.github.io/fm1vavehero/#own) turns your `.mid` into the same
+chart in the browser,
 with the browser version's own import, and sends it to the FM-1 over USB ([D20](DECISIONS.md)). So a song that works
 in the browser version plays the same on the FM-1.
 

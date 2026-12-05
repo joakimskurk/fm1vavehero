@@ -4,7 +4,8 @@
 
   index.html                    web/index.html with fm1pkg.js, fm1ota.js (SLOOP's, unchanged), vhsong.js (your own
                                 songs, D20: tools/vhsong.mjs web) and the metadata inlined: the installer (Web MIDI,
-                                Chrome or Edge), your songs on the FM-1, the game, the controls, the links
+                                Chrome or Edge), your songs on the FM-1 (shown from release 0.6 on, SONGS_FROM, and
+                                in every dev build), the game, the controls, the links
   firmware/vavehero-VER.fwsc    the package the page installs (its SHA-256 in the page: a damaged download is
                                 never offered)
   play.html                     the reference (reference/vavehero.html): the game in the browser, no FM-1 needed
@@ -29,6 +30,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 BLOCKS, BLK, KEEP = 20, 0x30, 0x2F
+SONGS_FROM = (0, 6)                                 # the first release with your own songs (D20)
 PICTURES = {"assets/vavehero-logo.png": "logo.png", "docs/screens/splash.gif": "splash.gif",
             "docs/screens/fw-play.png": "play.png", "docs/screens/fw-songs.png": "songs.png",
             "docs/screens/fw-results.png": "results.png", "docs/screens/fw-midi.png": "midi.png",
@@ -39,6 +41,13 @@ PICTURES = {"assets/vavehero-logo.png": "logo.png", "docs/screens/splash.gif": "
 def product_of(raw):
     """the package identity: one marker byte after each of the first 20 blocks (fm1pkg.js productOf)"""
     return "".join(chr((m - i - 1) & 0xFF) for i in range(BLOCKS) if (m := raw[i * BLK + KEEP]) != 0x7D)
+
+
+def takes_songs(version):
+    """your own songs (D20) are in VaveHero from SONGS_FROM on, and in every build of the branch (dev-..., test): the page
+    shows its song library only with a package that takes them"""
+    m = re.fullmatch(r"(\d+)\.(\d+)(?:\.\d+)?", version)
+    return not m or (int(m.group(1)), int(m.group(2))) >= SONGS_FROM
 
 
 def strip_module(src):
@@ -56,7 +65,7 @@ def main(pkg, version, out):
         raise SystemExit(f"{pkg}: no Felucca update loader in it: the installer could not write it")
     name = f"vavehero-{re.sub(r'[^A-Za-z0-9.-]', '-', version)}.fwsc"
     meta = json.dumps({"version": version, "product": product, "pkg": "firmware/" + name,
-                       "sha256": hashlib.sha256(raw).hexdigest(), "size": len(raw)})
+                       "sha256": hashlib.sha256(raw).hexdigest(), "size": len(raw), "songs": takes_songs(version)})
     lib = "\n".join(strip_module((HERE / f).read_text(encoding="utf-8")) for f in ("fm1pkg.js", "fm1ota.js", "vhsong.js"))
     html = (HERE / "index.html").read_text(encoding="utf-8")
     for mark in ("/*LIB*/", "/*META*/"):
