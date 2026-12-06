@@ -1,12 +1,14 @@
 # Does it all fit on the FM-1? Memory, CPU and graphics
 
-**Short answer: yes.** The memory has plenty of room for the engine, the graphics, 30 built-in songs, 8 of your own songs and all the scores.
+**Short answer: yes.** The memory has plenty of room for the engine, the graphics, the eight built-in songs and about 20
+more, 8 of your own songs and all the scores.
 The graphics cost little. The audio is the tight part. As it is in the reference, it sits on the edge, but with fixed
 limits it ends up around 30 % of the chip.
 
-The numbers below are **estimates** from the Dinghy documentation and from the measurements Star Distroyer and SkurkyMello have made in
-fm1-emu. None of the FM-1 apps have been measured on a real FM-1 yet. That is why the first step of the port is to measure the audio engine
-(see [ROADMAP.md](../ROADMAP.md), phase 3).
+The plan below began as **estimates** from the Dinghy documentation and from the measurements Star Distroyer and
+SkurkyMello made in fm1-emu; the measured numbers follow each part. They are measured in fm1-emu, not on a real FM-1.
+VaveHero has run on real FM-1s since the beta (2026-11-18), but its CPU use has not been measured on one (see the end
+of this page).
 
 ## What the FM-1 has (Dinghy 0.5; 0.6.1's platform since 2026-11-27)
 
@@ -182,12 +184,14 @@ phases meet differs by chance (D8). Checked by `tests/run_vavehero.sh`, with tho
 - **Scores:** saved once after each song, when the sound has died away. A flash erase stops the audio for about 50 ms.
   A sector withstands about 100 000 erases, so with 20 songs a day it lasts over 13 years.
 
-## What must be measured first
+## What is measured, and what is not
 
-1. **The audio engine in fm1-emu,** with the finale of ENGINE TOUR as the worst case, before any of the graphics are built.
-2. **Real hardware.** fm1-emu counts instructions, not cycles, and cache misses from flash can make it slower.
-   None of the FM-1 apps have been measured on a real FM-1 yet.
-3. **One core.** Everything is planned for one core. The second core is a bonus if it turns out to be stable.
+1. **The audio engine in fm1-emu,** with the finale of ENGINE TOUR as the worst case: done first, before the graphics
+   (Measured, above), and timed in CI on every push.
+2. **Real hardware.** VaveHero has run on real FM-1s since the beta (2026-11-18), but its CPU use has not been measured
+   on one: fm1-emu counts instructions, not cycles, and cache misses from flash can make it slower.
+3. **One core.** Everything runs on one core; VaveHero never starts the second one. It is a bonus
+   if it turns out to be stable.
    On some FM-1s it is not: core 1 misreads RAM now and then, more often under load (fm1-x0x#10; fm1-emu's
    `--flaky-core1`). If it is ever needed, the plan is the community's: core 1 renders some of the audio engine's
    voices into a buffer each block, every job guarded by a check word (Felucca's `fm1_cpu1.h`), and core 0 does it

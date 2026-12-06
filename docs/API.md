@@ -1,8 +1,11 @@
 # Dinghy API
 
-Everything [platform.c](../firmware/src/platform.c) gives your app. One compilation unit: `dinghy.c` includes
-`platform.c` first, so all of this is just there. Nothing here is a library you link against; read the source
-when in doubt, it is short.
+Everything [platform.c](../firmware/src/platform.c) gives your app. One compilation unit: the app (`vavehero.c`
+here) includes `platform.c` first, so all of this is just there. Nothing here is a library you link against; read
+the source when in doubt, it is short.
+
+This is Dinghy's own document, carried with its platform ([PLATFORM.md](../PLATFORM.md)). Where it names `dinghy.c`,
+it means Dinghy's example app, [upstream](https://github.com/zvenson/dinghy).
 
 - [The contract](#the-contract)
 - [Time](#time)
@@ -42,8 +45,8 @@ static void app_main(void)
 ```
 
 Names the platform defines that you can change from the build: `APP_NAME` (the rescue and crash screens,
-default `"DINGHY"`), `APP_VER` (set by `./build.sh --release`), `FELUCCA_ID` (the package identity; see
-[MAKE-IT-YOURS.md](MAKE-IT-YOURS.md)).
+default `"DINGHY"`), `APP_VER` (set by `./build.sh --release`), `FELUCCA_ID` (the package identity; set in
+[tools/build.py](../tools/build.py)).
 
 ## Time
 
@@ -130,7 +133,8 @@ A bigger canvas: `#define CV_MAX (240u * 120u)` before `#include "platform.c"` (
 
 **Nothing waits for a redraw.** A canvas goes out by DMA, a strip of 240 x 64 in some 3 ms. Define `LCD_IDLE` before
 `#include "platform.c"` and lcd.c calls it again and again while it waits for the DMA, so your app reads MIDI (or the
-keys) meanwhile; without it, a chord or a fast CC stream lands only after the drawing. `dinghy.c` does it:
+keys) meanwhile; without it, a chord or a fast CC stream lands only after the drawing. `dinghy.c` does it, and so
+does `vavehero.c`:
 
 ```c
 static void app_idle(void);
@@ -254,7 +258,7 @@ install runs or after one was cut off).
 The M-Vave SMK-37 (Pro, and the same keyboard as SMK-37 Elite and MKE-P37) has the FM-1's chip, a 37-key keybed with
 velocity, 16 pads, 4 faders, 2 wheels and 8 knobs. `./build.sh --board smk37` builds your app for it; nothing in your
 code needs to change, and `#if BOARD_SMK37` reaches the extras. The board layer is genkigenki's
-([fm1-to-smk37](https://github.com/genkigenki/fm1-to-smk37), from his sloop-fm1 port); more in [SMK37.md](SMK37.md).
+([fm1-to-smk37](https://github.com/genkigenki/fm1-to-smk37), from his sloop-fm1 port); more in Dinghy's [docs/SMK37.md](https://github.com/zvenson/dinghy/blob/main/docs/SMK37.md).
 
 The FM-1's calls keep working: `fm1_in.notes` are the middle 27 keys (F3..G5), the buttons have the FM-1's names on the
 SMK buttons that mean the same, the knobs too:

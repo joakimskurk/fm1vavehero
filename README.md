@@ -74,11 +74,8 @@ A song is an ordinary MIDI file: channel 1 is the part you play, and the other c
 the browser version to get a report and play it right away. How to make one: [docs/songs.md](docs/songs.md). The
 built-in songs in [songs/](songs/) work as templates.
 
-From VaveHero 0.6 on, put it on your FM-1 from [the install page](https://joakimskurk.github.io/fm1vavehero/#own): press Connect, pick the
-`.mid`, press Send. It comes after the built-in songs in the song list, with a violet number. There is room for eight;
-a long song takes two of the eight places. The FM-1 checks each song before it saves it and every time it reads it,
-never saves over another song, and if it ever crashes as it starts, it starts without your songs the next time
-([D20](docs/DECISIONS.md)).
+Putting your own songs on the FM-1 from the install page is planned for the next version ([D20](docs/DECISIONS.md)).
+It is not released yet.
 
 Made one you like? Send it in, in an [issue](https://github.com/joakimskurk/fm1vavehero/issues) or a pull request to
 `songs/`, and it may become one of the built-in songs. Only songs of your own, not covers, and say that it may be
@@ -88,7 +85,18 @@ shared under the GPL-3.0.
 
 ```sh
 make test          # the host tests, no FM-1 needed
-make fw            # build/vavehero.fwsc: needs JieLi's toolchain and the AC79 SDK (docs/DINGHY_README.md)
+make fw            # build/vavehero.fwsc: needs JieLi's toolchain and the AC79 SDK (below)
+```
+
+To build the package yourself (Linux x86-64; on macOS each tool runs in Docker):
+
+```sh
+pip3 install Pillow mido python-rtmidi
+tools/get_toolchain.sh             # JieLi's toolchain into ~/.jieli (or set JIELI_TOOLCHAIN)
+git clone --depth 1 --branch AC79NN_SDK_V1.2.1_2023-12-13 \
+  https://gitee.com/Jieli-Tech/fw-AC79_AIoT_SDK.git ~/fw-AC79_AIoT_SDK    # or set AC79_SDK
+./build.sh                         # build/vavehero.fwsc
+python3 tools/fm1_install.py build/vavehero.fwsc    # install over USB (--info: the FM-1's identity)
 ```
 
 CI builds the package on every push, runs the tests and times the game in fm1-emu.
@@ -101,7 +109,6 @@ CI builds the package on every push, runs the tests and times the game in fm1-em
 | [docs/fm1-budget.md](docs/fm1-budget.md) | What fits on the FM-1: memory, CPU and the measurements |
 | [docs/link.md](docs/link.md) | Two players (LINK), in the browser version for now |
 | [tools/video/](tools/video/) | The video: a release package played on the keys in fm1-emu, its screen, sound and LEDs |
-| [docs/HUB-CHECKLIST.md](docs/HUB-CHECKLIST.md) | Getting a firmware ready for The Firmware Hub: a checklist |
 | [ROADMAP.md](ROADMAP.md) | The plan |
 
 ## Credits

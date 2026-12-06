@@ -1,8 +1,8 @@
 # ROADMAP
 
 The current phase is the first one with an item that is not checked off. Same recipe as RoboSeq and Star Distroyer:
-first a playable browser reference that is the ground truth for feel, timing and sound, then a Dinghy 0.5 app that is
-tested on the host and in fm1-emu.
+first a playable browser reference that is the ground truth for feel, timing and sound, then an app on Dinghy's
+platform (0.5 at first, 0.6.1 now) that is tested on the host, in fm1-emu and on a real FM-1.
 
 **Two players are built in from the start.** The game engine is deterministic and has one protocol for LINK
 ([docs/link.md](docs/link.md)), so every phase below must keep VS mode alive.
@@ -100,7 +100,8 @@ but the audio is the tight part, so it is measured first.
       real FM-1.
 - [x] Note maps in firmware, and the best result in flash (AUTO is not saved)
 - [x] Your own songs from the install page (D20): a `.mid` sent over USB into the slots, checked by the FM-1 before it
-      is saved and every time it is read, listed after the built-in songs
+      is saved and every time it is read, listed after the built-in songs. Built, not released yet: first, a switch
+      from it to another firmware must be proven safe on a real FM-1
 - [ ] The game engine is ready for LINK from the first version: START, clock and score go through one module
 - [x] Host tests (`make test`) and `.fwsc` with attestation in CI
 - [ ] fm1-emu in strict mode, and a calibration screen for the latency
@@ -121,5 +122,6 @@ but the audio is the tight part, so it is measured first.
 
 ## Phase 5: release
 
-- [ ] Card for Firmware Hub (`fmhub.json`), logo and user manual with lessons
-- [ ] Installation and return to M-VAVE's firmware documented, as in the other projects
+- [x] Card for The Firmware Hub (`fmhub.json`), the logo, the cheat sheet and the video
+- [ ] A user manual with lessons
+- [x] Installation and return to M-VAVE's firmware documented (README and the install page), as in the other projects

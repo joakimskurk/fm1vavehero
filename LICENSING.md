@@ -13,7 +13,7 @@ complete source under the same licence too.
 | The TRS MIDI IN `firmware/src/midi_uart.c` | Felucca's, as sloopDX carries it, with the ring read by content from Felucca [Salt] 0.9-salt14 by ChanceTheMaker (found by keremimo) |
 | The update loader's screen: `firmware/loader/ldr_screen.c`, `tests/ldr_screen_test.c` | Copyright (C) 2026 zvenson (from OberVave, the Firmware Hub's look); the idea, a loader that draws, its 5 x 7 letters and the order of things from [Skiff](https://github.com/illuminus5/skiff) by illuminus5, GPL-3.0 |
 | From OberVave: the storage (blobs, slots), `LCD_IDLE`, the SMK-37 wiring of `platform.c`, `store.h`, the pad event queue in `smk_input.h`, `tests/smk_flash_test.c`, `tests/run_tests.sh`, the CI workflow | Copyright (C) 2026 zvenson |
-| The wiring `platform.c`, the host mode `tests/`, the docs in `docs/` (`API.md`, `RULES.md`, `MAKE-IT-YOURS.md`, `SMK37.md`, `DINGHY_README.md`) | zvenson |
+| The wiring `platform.c`, the host mode `tests/`, the docs `docs/API.md` and `docs/RULES.md` | zvenson |
 | The browser installer's protocol: `web/fm1pkg.js`, `web/fm1ota.js` (unchanged, from [SLOOP](https://github.com/isod89/sloop-fm1) by way of FM-1 Clock); the install flow of `web/index.html` and the shape of `web/make_site.py`, after SLOOP's `web/index_pkg.html` and `web/make_site.py` | Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments (Felucca), with the changes of SLOOP (isod89) |
 | VaveHero: the app `firmware/src/vavehero.c` (from Dinghy's `dinghy.c` by zvenson) and its `kf_*` files, `reference/`, `mockup/`, `songs/`, `tools/songs.py`, `tests/reference.cjs`, `tests/run_vavehero.sh`, the page `web/index.html`, `web/make_site.py` (but for what is SLOOP's in them, above) and the link preview `web/make_og.py`, `web/og.png`, the project docs | Copyright (C) 2026 Joakim (joakimskurk) |
 
@@ -29,8 +29,8 @@ complete source under the same licence too.
 
 ## The logo
 
-VaveHero's own logo is `assets/vavehero-logo.png` (made by `tools/gen_splash.py`, GPL-3.0 as the rest of VaveHero). `assets/logo.svg` / `logo.png` carry the designburg signet: Copyright (C) designburg, all rights reserved, not under
-the GPL. It marks Dinghy itself; a fork uses its own logo.
+VaveHero's own logo is `assets/vavehero-logo.png` (made by `tools/gen_splash.py`, GPL-3.0 as the rest of VaveHero).
+Dinghy's logo is not in this tree.
 
 ## Trademarks
 

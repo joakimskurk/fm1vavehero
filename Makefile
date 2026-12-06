@@ -1,4 +1,4 @@
-# VaveHero: the everyday commands. The firmware itself is built by ./build.sh (docs/DINGHY_README.md: the toolchain).
+# VaveHero: the everyday commands. The firmware itself is built by ./build.sh (README.md, For developers: the toolchain).
 #   make test       VaveHero's host tests and the app in Dinghy's host mode (seconds, no FM-1, no toolchain)
 #   make host       the app on the host with the default script: build/host/vavehero.wav and its screens
 #   make reference  the browser reference in Chromium (node, Playwright): tests/reference.cjs
