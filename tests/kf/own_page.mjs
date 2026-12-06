@@ -165,6 +165,10 @@ await page.reload();
 await page.locator('#ownGo').click();
 check(await until(async () => /cannot take songs yet/.test(await status()), 'old', 12000), `an older VaveHero: "${await status()}"`);
 await fm1Line('mute 0');
+await page.evaluate(() => { window.FM1_ID = 'FM-1_956'; });   // a release of VaveHero, not the page's own build
+await page.locator('#ownGo').click();
+check(await until(async () => (await status()) === 'Connected.', 'release'), `a VaveHero release (FM-1_956): "${await status()}"`);
+await page.reload();
 await page.evaluate(() => { window.FM1_ID = 'FM-1_101'; });
 await page.locator('#ownGo').click();
 check(await until(async () => /another firmware/.test(await status()), 'other'), `another firmware: "${await status()}"`);

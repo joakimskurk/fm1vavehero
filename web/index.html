@@ -517,7 +517,7 @@ async function ownConnect() {
     const up = new Updater(midi, log);
     const dev = await up.find((id) => !/^ota-/i.test(id.model));
     if (!dev) { ownSay(OWN.notfound + up.seen(), "bad"); return; }
-    if (dev.id.text !== meta.product) { dev.link.close(); ownSay(OWN.other + dev.id.text, "bad"); return; }
+    if (!/^FM-1_95\d$/.test(dev.id.text)) { dev.link.close(); ownSay(OWN.other + dev.id.text, "bad"); return; }   /* (any VaveHero: HELLO says if it takes songs) */
     own.dev = dev;
     dev.link.drain();
     if (!(await hello())) { ownDrop(OWN.old, "bad"); return; }

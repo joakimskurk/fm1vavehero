@@ -14,7 +14,10 @@
                                 and the video (docs/video: tools/video/make_video.sh)
   .nojekyll                     (served as it is)
 
-  python3 web/make_site.py build/vavehero.fwsc VERSION OUT_DIR
+  python3 web/make_site.py build/vavehero.fwsc VERSION OUT_DIR [--dev]
+
+--dev: the test page (CI puts it at /dev/: the branch's newest build, for trying it on your own FM-1 before a
+release): a banner that says so, and kept out of search engines. Nothing links to it.
 
 The package must be a VaveHero one: its identity FM-1_95N, its Felucca update loader in it (which the installer
 talks to). Made after FM-1 Clock's web/make_site.py, itself after SLOOP's (Copyright (C) 2026 Leo Kuroshita
@@ -55,7 +58,12 @@ def strip_module(src):
     return re.sub(r"^import .*?;\n", "", src, flags=re.M)
 
 
-def main(pkg, version, out):
+DEV_BANNER = ('<p class="early" role="note" style="border-color: var(--amber)"><b style="color: var(--amber)">Test '
+              'build {version}.</b> The newest build of the work branch, not a release: for trying what is new on your '
+              'own FM-1. The release is on <a href="../">the main page</a>.</p>')
+
+
+def main(pkg, version, out, dev=False):
     pkg, out = Path(pkg), Path(out)
     raw = pkg.read_bytes()
     product = product_of(raw)
@@ -72,6 +80,9 @@ def main(pkg, version, out):
         if html.count(mark) != 1:
             raise SystemExit(f"web/index.html must hold {mark} once")
     html = html.replace("/*LIB*/", lib).replace("/*META*/", meta)
+    if dev:
+        html = html.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="robots" content="noindex">', 1)
+        html = html.replace("<main>", "<main>\n  " + DEV_BANNER.format(version=version), 1)
     if out.exists():
         shutil.rmtree(out)
     (out / "firmware").mkdir(parents=True)
@@ -88,6 +99,7 @@ def main(pkg, version, out):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 4:
+    argv = [a for a in sys.argv[1:] if a != "--dev"]
+    if len(argv) != 3:
         sys.exit(__doc__)
-    main(*sys.argv[1:])
+    main(*argv, dev="--dev" in sys.argv[1:])

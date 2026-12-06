@@ -77,6 +77,10 @@ jobs:
           fi
       - name: The site
         run: python3 web/make_site.py "${{ steps.pkg.outputs.file }}" "${{ steps.pkg.outputs.version }}" _site
+      # /dev/: the test page, this run's own build (new things, your own songs from 0.6 on) for trying on an FM-1 before
+      # a release; nothing links to it, search engines are told to leave it, and a banner says what it is
+      - name: The test page (/dev/)
+        run: python3 web/make_site.py build/vavehero.fwsc "dev-${GITHUB_SHA::7}" _site/dev --dev
       - uses: actions/upload-pages-artifact@v5
         if: steps.pages.outputs.on == '1'
         with:
