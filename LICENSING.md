@@ -24,6 +24,7 @@ complete source under the same licence too.
 | Terminus font 8x16 (ter-u16n), rendered into `firmware/gen/felucca_font.h` | SIL OFL 1.1 | `assets/fonts/Terminus-LICENSE.txt` |
 | Inter Display Black Italic (Rasmus Andersson): the VAVEHERO logo's letters, drawn by `tools/gen_splash.py` into `firmware/gen/kf_splash.h`, `assets/vavehero-logo.png` and the reference (the font itself is not in this tree) | SIL OFL 1.1 | <https://rsms.me/inter> |
 | Inter (Rasmus Andersson): the words of the link preview `web/og.png`, set by `web/make_og.py` (the font itself is not in this tree) | SIL OFL 1.1 | <https://rsms.me/inter> |
+| Holding the second core before a reset or an update, and at the start: `firmware/hal/fm1_cpu1_stop.h`, as [Star Distroyer](https://github.com/joakimskurk/fm1stardistroyer) 0.5.2 carries it, from [felucca-bsp](https://github.com/hugelton/felucca-bsp) (`hal/fm1_cpu1_stop.h`, `fm1_flash_access.h`). Copyright (C) 2026 Kerem Kilic (Ellic Studio), from [Melodee](https://github.com/keremimo/melodee) under MPL-2.0 by agreement; Leo Kuroshita (@kurogedelic), Hügelton Instruments. The file stays under the MPL; VaveHero as a whole is GPL-3.0-only (the MPL allows it as a secondary licence) | MPL-2.0 | <https://mozilla.org/MPL/2.0/> |
 | JieLi AC79 SDK: `uboot.boot`, `cfg_tool.bin`, `eq_cfg_hw.bin` are read from your SDK checkout at build time and placed in the package; no SDK files are in this tree | Apache-2.0 | <https://gitee.com/Jieli-Tech/fw-AC79_AIoT_SDK> |
 
 ## The logo

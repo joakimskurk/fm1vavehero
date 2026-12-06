@@ -191,6 +191,9 @@ static void ota_show(uint32_t step, int32_t code)
 static void ota_commit(const uint8_t *parm)
 {
     bootguard_clear(&bootguard);
+    fm1_crash.magic = 0;                        /* (VaveHero, 2026-12-06) our crash record stays ours: the firmware
+                                                   installed next keeps it at the same place (.noinit) and would log
+                                                   it as its own at its first start */
     usb_detach();
     fm1_delay_ms(30);
     fm1_enter_update(parm);
@@ -482,6 +485,8 @@ void fm1_cstart(void)
     extern uint32_t _data_start[], _data_end[], _data_load[], _bss_start[], _bss_end[];
     extern uint32_t _pool_start[], _pool_end[], _rt_start[], _rt_end[], _rt_load[];
     uint32_t *s, *d, p3, boot_mode;
+    fm1_cpu1_stop();                            /* (VaveHero, 2026-12-06, as Star Distroyer: a reset that left the
+                                                   second core running, after a firmware that ran two: registers only) */
     fm1_time_init();
     fm1_reset_reason();
     p3 = fm1_boot.p3_rst;
