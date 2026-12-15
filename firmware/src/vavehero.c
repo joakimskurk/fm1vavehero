@@ -58,19 +58,34 @@ static uint32_t heard_now(void)                  /* the frame being heard now */
 }
 
 /* ---- what survives a power-off: the settings and the best results */
-#define NBEST 16u
-static struct {
+#define NBEST 32u                               /* (16 up to 0.5: eight built-in songs and eight of your own) */
+#define NBEST_OLD 16u
+#define SET_HEAD 12u                            /* the settings before the bests: the same in every save */
+static struct vh_set {
     uint8_t pad0, speed, tone, mix, grit, spread, sel, zpb;   /* (pad0: the level the player chose once; a song's own now, D12)
                                                  * zpb: the note speed in quarters, 3..6 (D18; 0 in older saves: 1x) */
     int16_t offset, shift;                       /* shift: D19, the lanes' keys moved, white keys (-4..4; 0 in older saves) */
     uint16_t best_hash[NBEST];                   /* the song's hash | its level << 14 (the key as before D12: saves stay) */
     int16_t best_acc[NBEST];                     /* accuracy x 10 */
 } set;
+_Static_assert(__builtin_offsetof(struct vh_set, best_hash) == SET_HEAD && sizeof set == SET_HEAD + 4u * NBEST,
+               "the settings' layout: the head, then the bests");
 static void set_defaults(void)
 {
     uint32_t i;
     set.pad0 = 0; set.speed = 100; set.tone = 0; set.mix = 60; set.grit = 70; set.spread = 0; set.sel = 0; set.zpb = 4; set.offset = 0; set.shift = 0;
     for (i = 0; i < NBEST; i++) { set.best_hash[i] = 0xFFFFu; set.best_acc[i] = -1; }
+}
+/* a save from up to 0.5 (NBEST_OLD bests): its settings and its bests, the new places empty; 0 done */
+static int settings_load_old(void)
+{
+    static struct { uint8_t head[SET_HEAD]; uint16_t best_hash[NBEST_OLD]; int16_t best_acc[NBEST_OLD]; } o;
+    uint32_t i;
+    if (settings_load(&o, sizeof o)) return -1;
+    set_defaults();
+    memcpy(&set, o.head, SET_HEAD);
+    for (i = 0; i < NBEST_OLD; i++) { set.best_hash[i] = o.best_hash[i]; set.best_acc[i] = o.best_acc[i]; }
+    return 0;
 }
 static uint32_t best_key(uint32_t hash, uint32_t level) { return hash | level << 14; }
 static int32_t best_of(uint32_t key)
@@ -566,7 +581,7 @@ static void toast_num(const char *label, uint32_t v, const char *unit)
 static void app_main(void)
 {
     uint32_t last_draw = 0;
-    if (settings_load(&set, sizeof set) || set.speed < 50u || set.speed > 100u || set.tone > 5u ||
+    if ((settings_load(&set, sizeof set) && settings_load_old()) || set.speed < 50u || set.speed > 100u || set.tone > 5u ||
         set.mix > 100u || set.grit > 100u || set.sel > KF_NSONG + KL_NOWN)
         set_defaults();
     if (set.zpb < 3u || set.zpb > 6u) set.zpb = 4u;   /* (a save from before D18 keeps everything else) */

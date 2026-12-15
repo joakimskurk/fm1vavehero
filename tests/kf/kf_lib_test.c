@@ -171,14 +171,15 @@ int main(int argc, char **argv)
         check(e == KL_E_BUILTIN && same, what);
     }
 
-    /* ---- the link */
+    /* ---- the link (ENGINE TOUR: twice its band fills two slots) */
+#define TOUR KF_SONG_ENGINE_TOUR
     {
         static uint8_t big[KL_MAX] AL, mine[KL_MAX] AL;
         uint8_t x[4];
-        uint32_t n = lens[2], nb;
+        uint32_t n = lens[TOUR], nb;
         kf_song_t s;
         int st;
-        memcpy(mine, song[2], n); set16(mine + 40, 0x1234u);            /* ENGINE TOUR, its identity another */
+        memcpy(mine, song[TOUR], n); set16(mine + 40, 0x1234u);            /* ENGINE TOUR, its identity another */
         set_title(mine, "MY TOUR");
         kl_scan();
         check(send(KL_HELLO, 0, 0) == KL_ST_OK && ansd[2] == KL_VERSION && ansd[3] == KL_NOWN && ansd[11] == KF_NSONG &&
@@ -186,7 +187,7 @@ int main(int argc, char **argv)
         st = send_song(0, mine, n, 0);
         snprintf(what, sizeof what, "a song sent to slot 0: saved, read back, listed (%d)", st);
         check(st == KL_ST_OK && kl_own[0].used == 1u && !strcmp(kl_own[0].title, "MY TOUR") && events[KL_EV_SAVED] == 1u, what);
-        check(kl_load(0, &s) == 0 && s.nchart == KF_SONG[2].nchart && s.hash == 0x1234u && !memcmp(s.band, KF_SONG[2].band, 8u * s.nband),
+        check(kl_load(0, &s) == 0 && s.nchart == KF_SONG[TOUR].nchart && s.hash == 0x1234u && !memcmp(s.band, KF_SONG[TOUR].band, 8u * s.nband),
               "it loads to play, the same as sent");
         st = send_song(1, mine, n, 1);
         check(st == KL_ST_CRC && kl_own[1].used == 0u && events[KL_EV_FAILED] == 1u, "damaged on the way: CRC, nothing saved");
@@ -196,42 +197,42 @@ int main(int argc, char **argv)
         set_title(mine, "MY TOUR");
         check(send_song(1, song[3], lens[3], 0) == KL_ST_SONG && ansd[2] == KL_E_BUILTIN, "a built-in song: refused");
         /* a song across two slots: the tour's band twice, its chart once */
-        nb = KF_SONG[2].nband;
-        memcpy(big, mine, KL_HEAD + 8u * KF_SONG[2].nchart);
+        nb = KF_SONG[TOUR].nband;
+        memcpy(big, mine, KL_HEAD + 8u * KF_SONG[TOUR].nchart);
         for (k = 0; k < 2u * nb; k++) {
-            uint8_t *e = big + KL_HEAD + 8u * KF_SONG[2].nchart + 8u * k;
-            memcpy(e, mine + KL_HEAD + 8u * KF_SONG[2].nchart + 8u * (k % nb), 8);
-            if (k >= nb) set16(e, KF_SONG[2].band[nb - 1u].t);   /* (the second copy at the last one's time: in order) */
+            uint8_t *e = big + KL_HEAD + 8u * KF_SONG[TOUR].nchart + 8u * k;
+            memcpy(e, mine + KL_HEAD + 8u * KF_SONG[TOUR].nchart + 8u * (k % nb), 8);
+            if (k >= nb) set16(e, KF_SONG[TOUR].band[nb - 1u].t);   /* (the second copy at the last one's time: in order) */
         }
-        n = KL_HEAD + 8u * (KF_SONG[2].nchart + 2u * nb) + 4u * (KF_SONG[2].noct + KF_SONG[2].nphrase + KF_SONG[2].nsolo);
-        memcpy(big + KL_HEAD + 8u * (KF_SONG[2].nchart + 2u * nb), mine + KL_HEAD + 8u * (KF_SONG[2].nchart + nb),
-               4u * (KF_SONG[2].noct + KF_SONG[2].nphrase + KF_SONG[2].nsolo));
+        n = KL_HEAD + 8u * (KF_SONG[TOUR].nchart + 2u * nb) + 4u * (KF_SONG[TOUR].noct + KF_SONG[TOUR].nphrase + KF_SONG[TOUR].nsolo);
+        memcpy(big + KL_HEAD + 8u * (KF_SONG[TOUR].nchart + 2u * nb), mine + KL_HEAD + 8u * (KF_SONG[TOUR].nchart + nb),
+               4u * (KF_SONG[TOUR].noct + KF_SONG[TOUR].nphrase + KF_SONG[TOUR].nsolo));
         set16(big + 44, 2u * nb); set16(big + 6, n); set16(big + 40, 0x2345u); set_title(big, "BIG ONE");
         snprintf(what, sizeof what, "a song of %u B checks (two slots)", n);
         check(kl_check(big, n) == KL_OK && KL_SPAN(n) == 2u, what);
         check(send_song(7, big, n, 0) == KL_ST_BIG, "two slots from the last one: too big there");
         set_title(mine, "SECOND"); set16(mine + 40, 0x0777u);
-        check(send_song(2, mine, lens[2], 0) == KL_ST_OK && kl_own[2].used == 1u, "a second song in slot 2");
+        check(send_song(2, mine, lens[TOUR], 0) == KL_ST_OK && kl_own[2].used == 1u, "a second song in slot 2");
         check(send_song(1, big, n, 0) == KL_ST_ROOM && kl_own[2].used == 1u, "two slots from 1 would write over slot 2's song: ROOM, it stays");
         check(send_song(3, big, n, 0) == KL_ST_OK && kl_own[3].used == 1u && kl_own[4].used == 2u, "two slots from 3: saved, slot 4 its second half");
         check(kl_load(3, &s) == 0 && s.nband == 2u * nb, "it loads to play");
         x[0] = 4;
         check(send(KL_DELETE, x, 1) == KL_ST_BAD && kl_own[3].used == 1u, "deleting its second half: refused (delete the song)");
-        check(send_song(4, mine, lens[2], 0) == KL_ST_ROOM, "a song into its second half: ROOM");
+        check(send_song(4, mine, lens[TOUR], 0) == KL_ST_ROOM, "a song into its second half: ROOM");
         check(send_song(2, big, n, 0) == KL_ST_ROOM, "two slots from 2 over the song in 3: ROOM");
         set_title(mine, "FIRST AGAIN"); set16(mine + 40, 0x0778u);
-        check(send_song(3, mine, lens[2], 0) == KL_ST_OK && kl_own[3].used == 1u && kl_own[4].used == 0u && kl_own[2].used == 1u,
+        check(send_song(3, mine, lens[TOUR], 0) == KL_ST_OK && kl_own[3].used == 1u && kl_own[4].used == 0u && kl_own[2].used == 1u,
               "a one-slot song over the two-slot one: slot 4 free again, slot 2 untouched");
         x[0] = 2;
         check(send(KL_DELETE, x, 1) == KL_ST_OK && kl_own[2].used == 0u && kl_own[0].used == 1u && events[KL_EV_REMOVED] == 1u,
               "DELETE slot 2: gone, the others stay");
         busy = 1;
-        check(send_song(5, mine, lens[2], 0) == KL_ST_BUSY && send(KL_DELETE, x, 1) == KL_ST_BUSY, "in a song: BUSY, nothing touched");
+        check(send_song(5, mine, lens[TOUR], 0) == KL_ST_BUSY && send(KL_DELETE, x, 1) == KL_ST_BUSY, "in a song: BUSY, nothing touched");
         busy = 0;
         {                                       /* out of order: a chunk skipped */
-            uint32_t c = kl_crc32(mine, lens[2]);
+            uint32_t c = kl_crc32(mine, lens[TOUR]);
             uint8_t y[8 + KL_CHUNK];
-            y[0] = 5; set16(y + 1, lens[2]); y[3] = (uint8_t)c; y[4] = (uint8_t)(c >> 8); y[5] = (uint8_t)(c >> 16); y[6] = (uint8_t)(c >> 24);
+            y[0] = 5; set16(y + 1, lens[TOUR]); y[3] = (uint8_t)c; y[4] = (uint8_t)(c >> 8); y[5] = (uint8_t)(c >> 16); y[6] = (uint8_t)(c >> 24);
             send(KL_BEGIN, y, 7);
             set16(y, KL_CHUNK); memcpy(y + 2, mine + KL_CHUNK, 16);
             check(send(KL_DATA, y, 18) == KL_ST_ORDER && send(KL_COMMIT, 0, 0) == KL_ST_ORDER && kl_own[5].used == 0u, "out of order: refused, nothing saved");

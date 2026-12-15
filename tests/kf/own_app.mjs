@@ -46,7 +46,8 @@ frame(800, LINK.HELLO, [], 0, 'HELLO, empty');
 let t = sendSong(1000, 0, tune);
 t = sendSong(t + 100, 1, extreme);
 frame(t + 50, LINK.HELLO, [], 0, 'HELLO, two songs');
-L(2500, 'enc 0 8'); L(2700, 'shot');             // SELECT to the tune (the ninth song)
+const NSONG = +readFileSync(new URL('../../firmware/gen/kf_songs.h', import.meta.url), 'utf8').match(/^#define KF_NSONG (\d+)u$/m)[1];
+L(2500, `enc 0 ${NSONG}`); L(2700, 'shot');      // SELECT to the tune (the first after the built-in songs)
 L(2900, 'enc 0 1'); L(3100, 'shot');             // the extreme one (its title cut to fit)
 L(3300, 'enc 0 -1'); L(3400, 'btn 11'); L(3500, 'btn 12');   // the tune, AUTO, PLAY
 L(9000, 'shot');

@@ -7,7 +7,7 @@
 #include "kf_engine.h"
 #include "kf_song.h"
 
-#define KF_BENCH_SONG 2u                         /* ENGINE TOUR */
+#define KF_BENCH_SONG KF_SONG_ENGINE_TOUR
 static volatile uint32_t kf_bench_beat = 160u;  /* bar 41 (volatile: folded, 160 beats of frames is -3528000, which
                                                   * looks like a ROM address to the build's check, docs/RULES.md) */
 static uint32_t kf_bench_mi;                     /* the melody's next note */

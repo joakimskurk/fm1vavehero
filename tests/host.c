@@ -124,6 +124,21 @@ static int host_save(uint8_t *a, uint32_t max, const void *p, uint32_t n, const 
 }
 static int settings_load(void *p, uint32_t n) { return host_load(host_set, SECTOR_MAX, p, n); }
 static int settings_save(const void *p, uint32_t n) { return host_save(host_set, SECTOR_MAX, p, n, "settings", 0); }
+/* the settings as saved, from and to a file: HOST_SETTINGS=FILE before the start (a save of an older version),
+ * HOST_SETTINGS_OUT=FILE at the end (what is saved then, nothing if nothing is) */
+static void host_settings_file(int out)
+{
+    const char *name = getenv(out ? "HOST_SETTINGS_OUT" : "HOST_SETTINGS");
+    FILE *f;
+    size_t n;
+    if (!name || !(f = fopen(name, out ? "wb" : "rb"))) return;
+    if (out) {
+        if (host_set[0]) fwrite(host_set + 4, 1, (size_t)(host_set[1] | host_set[2] << 8 | host_set[3] << 16), f);
+    } else if ((n = fread(host_set + 4, 1, SECTOR_MAX, f)) > 0) {
+        host_set[0] = 1; host_set[1] = (uint8_t)n; host_set[2] = (uint8_t)(n >> 8); host_set[3] = (uint8_t)(n >> 16);
+    }
+    fclose(f);
+}
 static int blob_load(uint32_t i, void *p, uint32_t n) { return i < NBLOB ? host_load(host_blob[i], SECTOR_MAX, p, n) : -1; }
 static int blob_save(uint32_t i, const void *p, uint32_t n) { return i < NBLOB ? host_save(host_blob[i], SECTOR_MAX, p, n, "blob", i) : -1; }
 /* the slots as in flash, side by side (platform.c's slots_*: a save across slots overwrites the next one's header):
@@ -456,6 +471,7 @@ static void platform_poll(void)                 /* one call = one millisecond */
     if (fm1_ms >= end_ms) {
         write_wav();
         perf_report();
+        host_settings_file(1);
         exit(0);
     }
 }
@@ -466,6 +482,7 @@ int main(int argc, char **argv)
     if (argc > 2) read_script(argv[2]);
     if (argc > 3) frame_fps = (uint32_t)atoi(argv[3]);
     perf_open();
+    host_settings_file(0);
     app_main();
     return 0;
 }

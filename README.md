@@ -16,7 +16,8 @@ show what is coming, and a synthwave band plays along.
 
 > **A beta.** It has been played on a real FM-1, and it is tested in CI and in an FM-1 emulator, but it is still
 > new: install it at your own risk. Its eight songs are generated demo songs, made to try the game out; real songs are
-> welcome. **Testers wanted:** have an FM-1? Tell us how it went in
+> welcome. The next version has twelve, with more EASY and MED songs ([D21](docs/DECISIONS.md)); they can be played
+> in the browser version already. **Testers wanted:** have an FM-1? Tell us how it went in
 > an [issue](https://github.com/joakimskurk/fm1vavehero/issues).
 
 <p align="center"><img src="docs/screens/splash.gif" width="360" alt="The title screen: the chrome logo VAVEHERO over a striped sun and mountains, and the game's highway as the road into the sunset"></p>

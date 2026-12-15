@@ -1,20 +1,20 @@
 [
  {
   "name": "bars 1-4",
-  "rms_db": -20.51,
-  "peak": 0.5267,
-  "bright": 0.1159
+  "rms_db": -21.16,
+  "peak": 0.5571,
+  "bright": 0.1321
  },
  {
   "name": "bars 5-8",
-  "rms_db": -15.92,
-  "peak": 0.7127,
-  "bright": 0.1553
+  "rms_db": -17.58,
+  "peak": 0.6358,
+  "bright": 0.1758
  },
  {
   "name": "bars 9-12",
-  "rms_db": -16.2,
-  "peak": 0.664,
-  "bright": 0.1632
+  "rms_db": -17.64,
+  "peak": 0.6576,
+  "bright": 0.1381
  }
 ]

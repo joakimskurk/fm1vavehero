@@ -58,6 +58,7 @@ if [ -f build/vhs/song0.vhs ]; then
         sh -c "build/kf_lib_test build/vhs build/vhs/extreme.vhs | tail -4"
 fi
 run "the app on the host: the default script" sh tests/run_host.sh
+run "a save from 0.5 (16 bests) read into 32 places: its settings and results kept, saved anew" python3 tests/kf/old_save.py
 run "the game on the host: splash, DEMO, songs, a song, MIDI MODE" sh tests/run_host.sh tests/kf/game.txt
 run "the screens are there" sh -c 'for t in 600 2500 7400 10543 17143 17943; do test -s build/host/vavehero-$t.png || exit 1; done'
 run "a song on AUTO to its results, again, back to the songs" sh tests/run_host.sh tests/kf/results.txt
@@ -75,14 +76,14 @@ fi
 run "the sound file is there and not empty" test -s "$OUT/vavehero.wav"
 if [ -f build/vavehero.fwsc ]; then                 # (CI builds the package before the tests)
     run "the site (web/make_site.py): the page with the installer, the package, the game in the browser, the cheat sheet, the video, the link preview" sh -c \
-        "python3 web/make_site.py build/vavehero.fwsc test build/site-test >/dev/null && test -s build/site-test/index.html && test -s build/site-test/play.html && test -s build/site-test/cheat.html && test -s build/site-test/screens/vavehero.mp4 && test -s build/site-test/screens/og.png && grep -q 'property=.og:image. content=.https://.*/screens/og.png' build/site-test/index.html && grep -q 'id=.ack.' build/site-test/index.html && grep -q 'disabled = on || !image || !\$(.ack.).checked' build/site-test/index.html && grep -q 'const VHSONG = ' build/site-test/index.html && ! grep -q '/\*META\*/\|/\*LIB\*/' build/site-test/index.html && ! grep -q 'noindex' build/site-test/index.html"
+        "python3 web/make_site.py build/vavehero.fwsc test build/site-test >/dev/null && test -s build/site-test/index.html && test -s build/site-test/play.html && test -s build/site-test/cheat.html && test -s build/site-test/screens/vavehero.mp4 && test -s build/site-test/screens/og.png && grep -q 'property=.og:image. content=.https://.*/screens/og.png' build/site-test/index.html && grep -q 'id=.ack.' build/site-test/index.html && grep -q 'disabled = on || !image || !\$(.ack.).checked' build/site-test/index.html && grep -q 'const VHSONG = ' build/site-test/index.html && ! grep -q '/\*META\*/\|/\*LIB\*/\|{{NSONG' build/site-test/index.html && grep -q '<b>$NSONG</b><span>songs' build/site-test/index.html && ! grep -q 'noindex' build/site-test/index.html"
     run "the test page (/dev/: make_site.py --dev): its banner, kept out of search engines" sh -c \
         "python3 web/make_site.py build/vavehero.fwsc dev-test build/site-dev --dev >/dev/null && grep -q 'name=.robots. content=.noindex.' build/site-dev/index.html && grep -q 'Test build dev-test\.' build/site-dev/index.html && grep -q '\"songs\": true' build/site-dev/index.html"
     if node -e "require('playwright')" 2>/dev/null; then
         run "the FM-1's end of the song link on stdin (tests/kf/kl_serve.c: kf_lib.h as it is) compiles without a warning" \
             cc -O1 -Wall -Wextra -Werror -Wno-unused-function -Ifirmware/src -Ifirmware/gen -o build/kl_serve tests/kf/kl_serve.c
         run "your songs from the page (D20, Chromium): connect, pick, send, send again, BUSY, full, remove, the safe start, an older VaveHero; none shown for 0.5" \
-            sh -c "python3 web/make_site.py build/vavehero.fwsc 0.5 build/site-old >/dev/null && grep -q '\"songs\": false' build/site-old/index.html && grep -q '\"songs\": true' build/site-test/index.html &&
+            sh -c "python3 web/make_site.py build/vavehero.fwsc 0.5 build/site-old >/dev/null && grep -q '\"songs\": false' build/site-old/index.html && grep -q '<b>8</b><span>songs' build/site-old/index.html && grep -q '\"songs\": true' build/site-test/index.html &&
                    node tests/kf/own_page.mjs \"\$PWD/build/site-test\" build/kl_serve build/site-test-own \"\$PWD/build/site-old\" >build/site-test-own.txt 2>&1 || { grep -v '^ok\|kl_serve: event' build/site-test-own.txt | tail -20; exit 1; }"
     fi
 fi

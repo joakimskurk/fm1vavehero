@@ -508,3 +508,38 @@ remove, the safe start, an older VaveHero, another firmware), and fm1-emu (the p
 and kept across a restart; `tools/emu_timing.py --own`: a long song of 880 notes at 60 frames a second and its audio
 at most 20 % of a block; the extreme song at about 20 frames a second, its audio at most 45 %, no frame later than the
 93 ms the band is posted ahead).
+
+## D21 (2026-12-15): more EASY and MED songs, each with a sound of its own, the list from the easiest to the hardest
+
+**Decision.** Four new built-in songs, two EASY and two MED, so the list has 3 EASY, 4 MED, 3 HARD and 2 EXP songs (it
+had 1, 2, 3 and 2). Each is built on one idea and a few sounds picked for it, not a tour of every part and patch, and
+the player plays one voice all through the song:
+
+| Song | Level | Its sound | The player's voice |
+|---|---|---|---|
+| VICTORY LAP | EASY | An anthem: a fanfare, strings, timpani, a marching snare, a glockenspiel | BRASS |
+| PIXEL PARADE | EASY | A chiptune march: a triangle bass, square arpeggios, a square lead | SYN LEAD |
+| MANGO MOON | MED | Tropical pop: a marimba, a bouncing bass, the tresillo, a FREE SOLO | GLASS |
+| GHOST PARTY | MED | A haunted dance: an organ, a walking bass, a theremin, jungle toms | FUZZ |
+
+A tune first: short phrases that repeat and answer each other, a chorus to sing, the hook heard before it is played.
+The EASY songs keep to one octave, one note at a time, in quarter, half and whole notes; the MED ones add syncopation,
+chords of two, holds and one or two octave shifts. Their levels come from their notes over time (D13), like every
+song's: VICTORY LAP 1.0, PIXEL PARADE 1.5, MANGO MOON 2.1, GHOST PARTY 2.5.
+
+The song list now goes from the easiest song to the hardest (by level, then by its rating), so a new player finds
+the easy ones at the top: VICTORY LAP, FIRST LIGHT, PIXEL PARADE, CHROME HORIZON, MANGO MOON, GHOST PARTY, NEON
+CARRIER, TURBO NOIR, ENGINE TOUR, DISCO VOLTAGE, KIRAMEKI RUSH, YOZORA SPARK. A song's best results stay with it (they
+are kept by its identity, not its place in the list). The FM-1 keeps 32 best results, not 16 (twelve built-in songs
+and eight of your own need 20); a save from 0.5 is read into the new one with its settings and results. (Back on
+0.5, the newer save is not read: 0.5 starts with its defaults.)
+
+**Why.** The first review: "Actually a fun music game for kids, nice melodic songs. A bit too involved on expert mode
+to make any score, so would be nice if more songs were available on easy and med modes." The songs before were made to
+show the game and the engine (ENGINE TOUR plays all 29 sounds), and most of them did everything at once. A song that
+does one thing well is easier to tell apart and to remember, and an easy song is where a new player, a child too,
+starts.
+
+**Checked by.** `tests/kf/kf_game_test.c` (every song on autoplay at 100 %, the list's levels in order),
+`tests/reference.cjs` (the same in the browser version), `tests/run_vavehero.sh` (every song's first 30 s against the
+reference's sound), `tests/kf/old_save.py` (a 0.5 save read into 32 places: its settings and results kept).

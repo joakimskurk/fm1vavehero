@@ -16,13 +16,14 @@ The runs:
   demo    the splash, FX at 1.6 s: the DEMO (ENGINE TOUR from bar 41, the worst of the songs), measured 2.0-7.0 s
   flood   MIDI MODE LIVE and a DAW gone wild: every 100 ms each of channels 1-6 lets go of a 6-note chord and plays
           another, channel 10 hits four drums; measured 2.0-5.5 s
-  own     (with --own SONG.vhs) your own song (D20) in the first slot of the flash, as the page saves it: the ninth in
-          the list, on AUTO; measured 3.0-8.0 s. With tests/kf/kf_lib_test.c's extreme song (build/vhs/extreme.vhs:
-          every limit at once, chords of eight at 300 BPM, holds to the end, a band event every few ms) the worst an
-          own song can be. The main loop may slow down with a song that dense (about 20 frames a second: the screen,
-          and the sound of the keys you play, come later); the band and the judging may not: no audio block over
-          75 %, and no frame later than 90 ms, inside the 93 ms the band is posted ahead (kf_seq_post), so no band
-          note comes late (the key presses are stamped as they come, so none is judged late either)
+  own     (with --own SONG.vhs) your own song (D20) in the first slot of the flash, as the page saves it: the first
+          after the built-in songs in the list, on AUTO; measured 3.0-8.0 s. With tests/kf/kf_lib_test.c's extreme song
+          (build/vhs/extreme.vhs: every limit at once, chords of eight at 300 BPM, holds to the end, a band event
+          every few ms) the worst an own song can be. The main loop may slow down with a song that dense (about 20
+          frames a second: the screen, and the sound of the keys you play, come later); the band and the judging may
+          not: no audio block over 75 %, and no frame later than 90 ms, inside the 93 ms the band is posted ahead
+          (kf_seq_post), so no band note comes late (the key presses are stamped as they come, so none is judged late
+          either)
 
     python3 tools/emu_timing.py build/vavehero.fwsc build/vavehero.dis [--ci] [--only demo|flood|own] [--own SONG.vhs]
     FM1_EMU   the fm1-emu binary (default: ~/fm1-emu/target/release/fm1-emu)
@@ -75,8 +76,14 @@ def sites(dis):
     return out
 
 
+def nsong():
+    """the built-in songs in the list (firmware/gen/kf_songs.h): the first own song comes after them, then MIDI MODE"""
+    h = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "firmware", "gen", "kf_songs.h")).read()
+    return int(re.search(r"^#define KF_NSONG (\d+)u$", h, re.M).group(1))
+
+
 def flood_keys():
-    ev = ["500:PLAY", "900:enc0:+4", "1300:PLAY"]   # the splash, SONGS, the last row: MIDI MODE
+    ev = ["500:PLAY", f"900:enc0:+{nsong()}", "1300:PLAY"]   # the splash, SONGS, the last row: MIDI MODE
     prev, t, k = {}, 1800, 0
     while t < 5500:
         for ch in range(6):
@@ -204,8 +211,8 @@ def main():
         ok &= report("demo", run(emu, pkg, 7000, "1600:FX", at), at, 2000, ci)
     if only in (None, "flood"):
         ok &= report("flood", run(emu, pkg, 5500, flood_keys(), at), at, 2000, ci)
-    if own and only in (None, "own"):           # the splash, SONGS, the ninth (the first of yours), AUTO, PLAY
-        ok &= report("own", run(emu, pkg, 8000, "500:PLAY,900:enc0:+8,1100:SEQ,1300:PLAY", at, raw=own), at, 3000, ci)
+    if own and only in (None, "own"):           # the splash, SONGS, the first of yours (after the built-in ones), AUTO, PLAY
+        ok &= report("own", run(emu, pkg, 8000, f"500:PLAY,900:enc0:+{nsong()},1100:SEQ,1300:PLAY", at, raw=own), at, 3000, ci)
     sys.exit(0 if ok or not ci else 1)
 
 

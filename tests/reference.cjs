@@ -77,7 +77,7 @@ async function waitResults(page, timeout = 90000) {
   await page.waitForFunction(() => window.KF.G.scr === 'results', null, { timeout, polling: 100 });
 }
 async function choose(page, song) {                       /* a song's level is its own (D12): no level to choose */
-  await page.evaluate(s => { window.KF.G.sel = s; }, song);
+  await page.evaluate(s => { window.KF.G.sel = typeof s === 'string' ? window.KF.SONGS.findIndex(x => x.title === s) : s; }, song);
 }
 
 (async () => {
@@ -103,8 +103,8 @@ async function choose(page, song) {                       /* a song's level is i
   check(await a.page.evaluate(() => window.KF.G.scr) === 'songs', 'PLAY on the splash opens SONGS');
   await screen(a.page, '02-songs');
   const charts = await a.page.evaluate(() => window.KF.SONGS.map(s => ({ title: s.title, level: window.KF.LEVELS[s.level], notes: window.KF.buildChart(s).notes.length, melody: s.melody.length })));
-  check(charts.map(c => c.title + ' ' + c.level).join() === 'FIRST LIGHT EASY,NEON CARRIER MED,ENGINE TOUR HARD,CHROME HORIZON MED,KIRAMEKI RUSH EXP,YOZORA SPARK EXP,TURBO NOIR HARD,DISCO VOLTAGE HARD' && charts.every(c => c.notes > 10 && c.notes === c.melody),
-    'D12: one chart a song, at its own level, the play track as written: ' + JSON.stringify(charts));
+  check(charts.map(c => c.title + ' ' + c.level).join() === 'VICTORY LAP EASY,FIRST LIGHT EASY,PIXEL PARADE EASY,CHROME HORIZON MED,MANGO MOON MED,GHOST PARTY MED,NEON CARRIER MED,TURBO NOIR HARD,ENGINE TOUR HARD,DISCO VOLTAGE HARD,KIRAMEKI RUSH EXP,YOZORA SPARK EXP' && charts.every(c => c.notes > 10 && c.notes === c.melody),
+    'D12, D21: one chart a song, at its own level, the play track as written, the list from the easiest to the hardest: ' + JSON.stringify(charts));
   const rates = await a.page.evaluate(() => window.KF.SONGS.map(s => ({ t: s.title, r: +s.rate.rating.toFixed(2), l: s.rate.level, own: s.level })));
   check(rates.every(x => x.l === x.own), 'D13: the built-in songs have no LEVEL marker, their levels are counted from their notes over time: ' + JSON.stringify(rates));
   const unit = await a.page.evaluate(() => [[2, 1], [1, 1], [.25, .2]].map(([step, len]) =>   /* 120 BPM, 32 beats: 1, 2, 8 notes a second */
@@ -122,7 +122,7 @@ async function choose(page, song) {                       /* a song's level is i
   /* D15: a bar of closed hi-hat (GM 42) before beat 0, a beat apart, so a first note on beat 0 can be played:
      KIRAMEKI RUSH's is */
   await a.page.evaluate(() => { const E = window.KF.engine, o = E.drum; window.__hats = []; E.drum = (n, t, v, k) => { window.__hats.push({ n, t, v, k }); return o(n, t, v, k); }; E.__drum = o; });
-  await choose(a.page, 4); await a.page.keyboard.press('Enter');
+  await choose(a.page, 'KIRAMEKI RUSH'); await a.page.keyboard.press('Enter');
   const cin0 = await a.page.evaluate(() => { const p = window.KF.play; return { beat: +((window.KF.engine.ctx.currentTime - p.start) * p.bpm / 60).toFixed(2), cin: p.cin, first: p.notes[0].t }; });
   await waitBeat(a.page, .3); await screen(a.page, '03a-kirameki-count-in-over');
   const cin = await a.page.evaluate(() => { const p = window.KF.play, spb = 60 / p.bpm, h = window.__hats.filter(x => x.t < p.start - .01);
@@ -131,7 +131,7 @@ async function choose(page, song) {                       /* a song's level is i
   check(cin0.cin === 4 && cin0.beat < -3 && cin0.first === 0 && cin.n === 4 && cin.notes === '42,42,42,42' && cin.gaps === '1,1,1' && cin.last === 1 && cin.judged >= 1,
     'D15: KIRAMEKI RUSH starts with a bar of hi-hat, a beat apart, then its first note on beat 0 is played: ' + JSON.stringify({ cin0, cin }));
   await a.page.keyboard.press('Escape'); await a.page.waitForTimeout(100);
-  await choose(a.page, 0); await a.page.keyboard.press('Enter');
+  await choose(a.page, 'FIRST LIGHT'); await a.page.keyboard.press('Enter');
   await waitBeat(a.page, 2); await screen(a.page, '03-first-light-intro');
   await waitBeat(a.page, 6.5); await screen(a.page, '03b-first-light-count');
   /* D18: KNOB 3 in a song is the note speed (how fast the notes come down), not the tempo; on SONGS it is the tempo */
@@ -151,20 +151,20 @@ async function choose(page, song) {                       /* a song's level is i
   await waitResults(a.page);
   let L = await a.page.evaluate(() => window.KF.G.last);
   check(L.acc === 100 && L.counts.M === 0 && L.grade === 'S', `FIRST LIGHT (EASY) on autoplay: ${L.acc.toFixed(1)}% ${L.grade}, ${L.counts.M} misses`);
-  const kept = await a.page.evaluate(() => { const s = window.KF.SONGS[0]; return { newBest: window.KF.G.last.newBest, stored: localStorage.getItem(`vavehero.best.${s.hash}.${s.level}`) }; });
+  const kept = await a.page.evaluate(() => { const s = window.KF.SONGS.find(x => x.title === 'FIRST LIGHT'); return { newBest: window.KF.G.last.newBest, stored: localStorage.getItem(`vavehero.best.${s.hash}.${s.level}`) }; });
   check(kept.newBest === false && kept.stored === null, 'AUTO\'s result is not kept (as on the FM-1): ' + JSON.stringify(kept));
   check(Math.abs(L.meanDt) < 5, `mean timing ${L.meanDt.toFixed(2)} ms`);
   await screen(a.page, '04-first-light-results');
   /* D16: below 100 % speed it is practice: the result is not kept, and the results say so (NEON CARRIER at 80 %, its
      end reached at once: every note a miss, which at full speed would still be a first best) */
-  await a.page.evaluate(() => { const K = window.KF; window.__autoWas = K.G.auto; K.setAuto(false); K.G.scr = 'songs'; K.startSong(1, 80, false); const p = K.play; p.start -= (p.song.end + 6) * 60 / p.bpm; });
+  await a.page.evaluate(() => { const K = window.KF; window.__autoWas = K.G.auto; K.setAuto(false); K.G.scr = 'songs'; K.startSong(K.SONGS.findIndex(x => x.title === 'NEON CARRIER'), 80, false); const p = K.play; p.start -= (p.song.end + 6) * 60 / p.bpm; });
   await waitResults(a.page);
-  const prac = await a.page.evaluate(() => { const K = window.KF, s = K.SONGS[1]; K.setAuto(window.__autoWas); return { newBest: K.G.last.newBest, speed: K.G.last.speed, stored: localStorage.getItem(`vavehero.best.${s.hash}.${s.level}`) }; });
+  const prac = await a.page.evaluate(() => { const K = window.KF, s = K.SONGS.find(x => x.title === 'NEON CARRIER'); K.setAuto(window.__autoWas); return { newBest: K.G.last.newBest, speed: K.G.last.speed, stored: localStorage.getItem(`vavehero.best.${s.hash}.${s.level}`) }; });
   check(prac.newBest === false && prac.speed === 80 && prac.stored === null, 'D16: a result at 80 % speed is practice, not kept: ' + JSON.stringify(prac));
   await screen(a.page, '04b-practice-results');
 
   await a.page.keyboard.press('Escape');
-  await choose(a.page, 1); await a.page.keyboard.press('Enter');
+  await choose(a.page, 'NEON CARRIER'); await a.page.keyboard.press('Enter');
   let boosted = false;
   await waitBeat(a.page, 22); await screen(a.page, '05-neon-verse'); await a.page.screenshot({ path: path.join(OUT, '05b-page-play.png') });
   await waitBeat(a.page, 37.9); await screen(a.page, '06-neon-oct-band');
@@ -179,11 +179,11 @@ async function choose(page, song) {                       /* a song's level is i
   await screen(a.page, '10-neon-results');
 
   /* 1b. the built-in songs went through the MIDI import: octave shifts placed by the import, OP phrases from the OP note */
-  const built = await a.page.evaluate(() => window.KF.SONGS.map(s => ({ title: s.title, T: s.transpose, octs: s.octs.map(e => e.t + ':' + e.dir), ph: s.phrases.length, parts: s.parts, builtIn: s.builtIn })));
+  const built = await a.page.evaluate(() => ['FIRST LIGHT', 'NEON CARRIER'].map(t => window.KF.SONGS.find(s => s.title === t)).map(s => ({ title: s.title, T: s.transpose, octs: s.octs.map(e => e.t + ':' + e.dir), ph: s.phrases.length, parts: s.parts, builtIn: s.builtIn })));
   check(built[1].octs.join() === '39.5:1,71.5:-1' && built[1].T === 0 && built[1].ph === 6 && built[0].ph === 3,
     `the built-in MIDI files import as before: ${JSON.stringify(built.map(b => [b.title, b.octs, b.ph]))}`);
   check(['BASS', 'PAD', 'ARP', 'LEAD', 'DRUMS'].every(k => built[1].parts[k] > 0), 'NEON CARRIER has bass, pad, arp, lead and drums: ' + JSON.stringify(built[1].parts));
-  const pat = await a.page.evaluate(() => { const K = window.KF, n = K.SONGS[1], f = K.SONGS[0], at = (s, part, b) => K.PATCHSET[part][K.songPatchAt(s, part, b)];
+  const pat = await a.page.evaluate(() => { const K = window.KF, n = K.SONGS.find(s => s.title === 'NEON CARRIER'), f = K.SONGS.find(s => s.title === 'FIRST LIGHT'), at = (s, part, b) => K.PATCHSET[part][K.songPatchAt(s, part, b)];
     return [at(n, 'BASS', 20), at(n, 'BASS', 80), at(n, 'PAD', 50), at(n, 'PLAY', 50), at(n, 'PLAY', 80), at(n, 'ARP', 80), at(f, 'PLAY', 10), at(f, 'BASS', 10)].join(); });
   check(pat === 'PULSE,FM BASS,STRINGS,BELL EP,SYN LEAD,BELL,BELL EP,SUB', 'D6: the built-in songs switch patches with keyswitches: ' + pat);
   const audible = await a.page.evaluate(async () => {           /* every patch and kit, alone, offline */
@@ -261,7 +261,7 @@ async function choose(page, song) {                       /* a song's level is i
   check(ks === 'FM BASS,FM BASS,SUPERSAW,BOOM,GLASS,GLASS', 'D6 live: keyswitch notes move the channel\'s patch; a missing one, a program change and the OP note change nothing: ' + ks);
 
   /* 1e. the templates download as the files in songs/ */
-  const [dl] = await Promise.all([a.page.waitForEvent('download'), a.page.click('[data-tpl="1"]')]);
+  const [dl] = await Promise.all([a.page.waitForEvent('download'), a.page.click(`[data-tpl="${await a.page.evaluate(() => window.VAVEHERO_SONGS.findIndex(f => f.file === 'neon-carrier.mid'))}"]`)]);
   const got = fs.readFileSync(await dl.path()), want = fs.readFileSync(path.join(__dirname, '..', 'songs', 'neon-carrier.mid'));
   check(dl.suggestedFilename() === 'neon-carrier.mid' && got.equals(want), 'the NEON CARRIER template downloads as songs/neon-carrier.mid');
 
@@ -275,7 +275,7 @@ async function choose(page, song) {                       /* a song's level is i
 
   /* 1h. the two songs to hear the engine: they import without a warning, ENGINE TOUR plays every patch, CHROME
      HORIZON (D minor) is transposed onto white keys, and both play 100 % on autoplay, side by side in two windows */
-  const demo = await a.page.evaluate(() => window.VAVEHERO_SONGS.slice(2).map(f => {
+  const demo = await a.page.evaluate(() => ['engine-tour.mid', 'chrome-horizon.mid'].map(n => window.VAVEHERO_SONGS.find(f => f.file === n)).map(f => {
     const K = window.KF, { song, report } = K.importSong(K.parseMidi(Uint8Array.from(atob(f.data), c => c.charCodeAt(0))), f.file);
     const used = new Set(song.patchLog.map(e => e.part + ':' + e.ks)), all = Object.entries(K.PATCHSET).flatMap(([p, ns]) => ns.map((n, i) => p + ':' + i));
     return { title: song.title, T: song.transpose, warn: report.warn.length, unused: all.filter(x => !used.has(x)).length, octs: song.octs.length, ph: song.phrases.length,
@@ -287,7 +287,7 @@ async function choose(page, song) {                       /* a song's level is i
     'D14: CHROME HORIZON has a FREE SOLO from the SOLO note, over bars 25-28: ' + demo[1].soloInfo);
   const pair = [await open(ctx), await open(ctx)];
   await Promise.all(pair.map(async (x, i) => {
-    await x.page.evaluate(i => { window.KF.setAuto(true); window.KF.G.scr = 'songs'; window.KF.G.sel = 2 + i; }, i);
+    await x.page.evaluate(i => { window.KF.setAuto(true); window.KF.G.scr = 'songs'; window.KF.G.sel = window.KF.SONGS.findIndex(s => s.title === ['ENGINE TOUR', 'CHROME HORIZON'][i]); }, i);
     await x.page.keyboard.press('Enter');
   }));
   await waitBeat(pair[0].page, 92); await screen(pair[0].page, '21-engine-tour'); await screen(pair[1].page, '22-chrome-horizon');
@@ -389,7 +389,7 @@ async function choose(page, song) {                       /* a song's level is i
 
   /* 2. a wrong key breaks the combo, a late press is GOOD, not PERFECT */
   await a.page.evaluate(() => { window.KF.setAuto(false); window.KF.G.scr = 'songs'; });
-  await choose(a.page, 0); await a.page.keyboard.press('Enter');
+  await choose(a.page, 'FIRST LIGHT'); await a.page.keyboard.press('Enter');
   await waitBeat(a.page, 7.5);
   const probe = await a.page.evaluate(() => {
     const p = window.KF.play, n = p.notes[0];               /* C4 at beat 8 */
@@ -419,7 +419,7 @@ async function choose(page, song) {                       /* a song's level is i
      a key between them does nothing, and the spread key of the lane hits. */
   await a.page.evaluate(() => { document.getElementById('spread').click(); window.KF.setAuto(true); });
   check(await a.page.evaluate(() => window.KF.G.spread) === true, 'SPREAD turns on');
-  await choose(a.page, 1); await a.page.keyboard.press('Enter');
+  await choose(a.page, 'NEON CARRIER'); await a.page.keyboard.press('Enter');
   await waitBeat(a.page, 8);                                     /* after the intro, when the notes come */
   let ledsOk = true, seen = new Set();
   for (let i = 0; i < 40; i++) {
@@ -433,7 +433,7 @@ async function choose(page, song) {                       /* a song's level is i
   L = await a.page.evaluate(() => window.KF.G.last);
   check(L.acc === 100 && L.counts.M === 0, `NEON CARRIER (MED) with SPREAD on autoplay: ${L.acc.toFixed(1)}%`);
   await a.page.evaluate(() => window.KF.setAuto(false));
-  await a.page.keyboard.press('Escape'); await choose(a.page, 0); await a.page.keyboard.press('Enter');
+  await a.page.keyboard.press('Escape'); await choose(a.page, 'FIRST LIGHT'); await a.page.keyboard.press('Enter');
   await waitBeat(a.page, 7.97);
   const sp = await a.page.evaluate(() => {                       /* C4 is due at beat 8: lane 0, the F3 key with SPREAD */
     const p = window.KF.play, bms = 60000 / p.bpm, at = performance.now() - (p.beat - 8) * bms + window.KF.G.offset;
@@ -450,7 +450,7 @@ async function choose(page, song) {                       /* a song's level is i
 
   /* 3. against the bot: the protocol's receive path, and a winner */
   await a.page.evaluate(() => { document.querySelector('input[name=link][value=bot]').click(); window.KF.setAuto(true); });
-  await choose(a.page, 0); await a.page.keyboard.press('Enter');
+  await choose(a.page, 'FIRST LIGHT'); await a.page.keyboard.press('Enter');
   await waitBeat(a.page, 30); await screen(a.page, '12-vs-bot');
   await waitResults(a.page); await sleep(300);
   const vs = await a.page.evaluate(() => ({ me: window.KF.G.last.score, bot: window.KF.Link.rival.score, done: window.KF.Link.rival.done, vs: window.KF.G.last.vs }));
@@ -472,8 +472,8 @@ async function choose(page, song) {                       /* a song's level is i
   const lead = roles[0].role === 'P1' ? p1 : p2, follow = lead === p1 ? p2 : p1;
   await lead.page.evaluate(() => window.KF.setAuto(true));
   await follow.page.evaluate(() => window.KF.setAuto(true));
-  await choose(lead.page, 1); await sleep(1200);
-  check(await follow.page.evaluate(() => window.KF.G.sel) === 1, 'P2 follows the song P1 picks');
+  await choose(lead.page, 'NEON CARRIER'); await sleep(1200);
+  check(await follow.page.evaluate(() => window.KF.SONGS[window.KF.G.sel].title) === 'NEON CARRIER', 'P2 follows the song P1 picks');
   await lead.page.bringToFront(); await lead.page.keyboard.press('Enter');
   await waitBeat(follow.page, 1, 5000).catch(() => {});
   check(await follow.page.evaluate(() => window.KF.G.scr) === 'play', 'START from P1 starts P2');

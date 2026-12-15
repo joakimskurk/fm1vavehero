@@ -5,7 +5,8 @@
   index.html                    web/index.html with fm1pkg.js, fm1ota.js (SLOOP's, unchanged), vhsong.js (your own
                                 songs, D20: tools/vhsong.mjs web) and the metadata inlined: the installer (Web MIDI,
                                 Chrome or Edge), your songs on the FM-1 (shown from release 0.6 on, SONGS_FROM, and
-                                in every dev build), the game, the controls, the links
+                                in every dev build), the number of built-in songs (eight before 0.6), the game, the
+                                controls, the links
   firmware/vavehero-VER.fwsc    the package the page installs (its SHA-256 in the page: a damaged download is
                                 never offered)
   play.html                     the reference (reference/vavehero.html): the game in the browser, no FM-1 needed
@@ -33,7 +34,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 BLOCKS, BLK, KEEP = 20, 0x30, 0x2F
-SONGS_FROM = (0, 6)                                 # the first release with your own songs (D20)
+SONGS_FROM = (0, 6)                                 # the first release with your own songs (D20), and twelve built-in songs (D21)
+OLD_NSONG = 8                                       # the built-in songs before it
+WORDS = {8: "eight", 9: "nine", 10: "ten", 11: "eleven", 12: "twelve", 13: "thirteen", 14: "fourteen", 15: "fifteen", 16: "sixteen"}
 PICTURES = {"assets/vavehero-logo.png": "logo.png", "docs/screens/splash.gif": "splash.gif",
             "docs/screens/fw-play.png": "play.png", "docs/screens/fw-songs.png": "songs.png",
             "docs/screens/fw-results.png": "results.png", "docs/screens/fw-midi.png": "midi.png",
@@ -51,6 +54,14 @@ def takes_songs(version):
     shows its song library only with a package that takes them"""
     m = re.fullmatch(r"(\d+)\.(\d+)(?:\.\d+)?", version)
     return not m or (int(m.group(1)), int(m.group(2))) >= SONGS_FROM
+
+
+def nsong(version):
+    """the built-in songs in that release: OLD_NSONG before SONGS_FROM, KF_NSONG (firmware/gen/kf_songs.h) from it on"""
+    if not takes_songs(version):
+        return OLD_NSONG
+    h = (ROOT / "firmware" / "gen" / "kf_songs.h").read_text(encoding="utf-8")
+    return int(re.search(r"^#define KF_NSONG (\d+)u$", h, re.M).group(1))
 
 
 def strip_module(src):
@@ -80,6 +91,8 @@ def main(pkg, version, out, dev=False):
         if html.count(mark) != 1:
             raise SystemExit(f"web/index.html must hold {mark} once")
     html = html.replace("/*LIB*/", lib).replace("/*META*/", meta)
+    n = nsong(version)
+    html = html.replace("{{NSONG}}", str(n)).replace("{{NSONG_WORD}}", WORDS[n])
     if dev:
         html = html.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="robots" content="noindex">', 1)
         html = html.replace("<main>", "<main>\n  " + DEV_BANNER.format(version=version), 1)

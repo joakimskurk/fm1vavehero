@@ -4,7 +4,7 @@
 600 enc 2 -4
 700 shot
 900 btn 11
-1000 enc 0 1
+1000 enc 0 6
 1200 btn 12
 9000 btn 7
 9300 shot

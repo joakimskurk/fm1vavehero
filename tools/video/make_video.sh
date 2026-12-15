@@ -6,7 +6,7 @@
 # to its results: every note pressed on time by a key script (tools/video/video_keys.c), not AUTO, so what the
 # firmware shows and plays is what a player's presses get. The screen, the sound and the key LEDs are fm1-emu's.
 #   tools/video/make_video.sh build/vavehero-0.5.fwsc 0.5 [OUT.mp4]     (OUT: docs/video/vavehero.mp4, and poster.jpg by it)
-#   SONG      the song (default 4: KIRAMEKI RUSH, EXP: the whole song fits in a minute)
+#   SONG      the song's place in the list (default 10: KIRAMEKI RUSH, EXP: the whole song fits in a minute)
 #   ELF       the package's own build, for its symbols (default build/vavehero.elf: build it as the package was built)
 #   FM1_EMU_SRC  fm1-emu's checkout (default ~/fm1-emu: tools/emu_ci.sh's), copied to build/video/fm1-emu with one
 #             hunk added: each LED's share of the time lit, logged at each snapshot (work/leds.txt)
@@ -16,7 +16,7 @@ set -e
 cd "$(dirname "$0")/../.."
 PKG="$1"; VER="$2"; OUT="${3:-docs/video/vavehero.mp4}"
 [ -f "$PKG" ] && [ -n "$VER" ] || { sed -n '4,15p' "$0"; exit 2; }
-SONG="${SONG:-4}"
+SONG="${SONG:-10}"
 PKG_ABS="$(cd "$(dirname "$PKG")" && pwd)/$(basename "$PKG")"
 ELF="${ELF:-build/vavehero.elf}"
 SRC="${FM1_EMU_SRC:-$HOME/fm1-emu}"

@@ -52,8 +52,10 @@ int main(void)
         run_song(s, 0);
         p += snprintf(p, (size_t)(lv + sizeof lv - p), "%s%s", s ? "," : "", LV[KF_SONG[s].level & 3u]);
     }
-    check(!strcmp(lv, "EASY,MED,HARD,MED,EXP,EXP,HARD,HARD"), "D12: each song has its one level (FIRST LIGHT EASY, NEON CARRIER MED, ENGINE TOUR HARD, CHROME HORIZON MED, KIRAMEKI RUSH EXP, YOZORA SPARK EXP, TURBO NOIR HARD, DISCO VOLTAGE HARD)");
-    run_song(1, 1);                              /* NEON CARRIER with SPREAD (D2) */
+    check(!strcmp(lv, "EASY,EASY,EASY,MED,MED,MED,MED,HARD,HARD,HARD,EXP,EXP"), "D12, D21: each song has its one level, "
+          "the list from the easiest to the hardest (VICTORY LAP, FIRST LIGHT, PIXEL PARADE EASY; CHROME HORIZON, MANGO MOON, "
+          "GHOST PARTY, NEON CARRIER MED; TURBO NOIR, ENGINE TOUR, DISCO VOLTAGE HARD; KIRAMEKI RUSH, YOZORA SPARK EXP)");
+    run_song(KF_SONG_NEON_CARRIER, 1);           /* NEON CARRIER with SPREAD (D2) */
 
     /* D19: the lanes' keys moved along the keyboard (KNOB 1) play the same game; GLO in a song changes the layout with
      * every key let go first */
@@ -66,11 +68,11 @@ int main(void)
         kg_layout_set(1); ok &= !memcmp(kg_lay, SPR, 8);
         kg_shift = 0; kg_layout_set(1); ok &= !memcmp(kg_lay, KG_LAYOUT[1], 8);
         check(ok, "D19: the layout moved 4 white keys left is F3..F4, right G4..G5; SPREAD moved right starts on G3");
-        kg_shift = -4; run_song(1, 0);           /* NEON CARRIER on the keys F3..F4 */
+        kg_shift = -4; run_song(KF_SONG_NEON_CARRIER, 0);   /* NEON CARRIER on the keys F3..F4 */
         kg_shift = 0;
         memset(sounding, 0, sizeof sounding);    /* ENGINE TOUR on AUTO, GLO pressed twice on the way */
         kf_init();
-        kg_start(2, 100, 0, 44100);
+        kg_start(KF_SONG_ENGINE_TOUR, 100, 0, 44100);
         kg_count_in(KG_COUNT_IN);
         kg.auto_on = 1;
         for (f = 0; f < 44100u * 400u; f += 256u) {
@@ -101,7 +103,7 @@ int main(void)
         uint32_t t0 = 44100, beat, hats = 0, ok = 1, kit = 99, first_band = 0xFFFFFFFFu;
         char what[200];
         kf_init();
-        kg_start(4, 100, 0, t0);
+        kg_start(KF_SONG_KIRAMEKI_RUSH, 100, 0, t0);
         kg_count_in(KG_COUNT_IN);
         beat = kf_seq_len(96);
         kf_seq_post(t0 + 6u * beat);
@@ -117,7 +119,7 @@ int main(void)
                  kg.song->title, hats, kit, kg.pos / KG_BEAT, kg.notes[0].t / 96u);
         check(hats == 4 && ok && kit < KF_NKIT && kg.pos + 4 * KG_BEAT >= -2 && kg.pos + 4 * KG_BEAT <= 2 && first_band >= kf_seq.t0 && kf_seq.t0 == t0 + kf_seq_len(4u * 96u) && kg.notes[0].t == 0, what);
         kf_init();
-        kg_start(2, 100, 0, t0);                 /* the DEMO's way in: no count-in */
+        kg_start(KF_SONG_ENGINE_TOUR, 100, 0, t0);   /* the DEMO's way in: no count-in */
         kf_seq_post(t0 + 4u * beat);
         for (hats = 0; kf_qr[1] != kf_qw[1]; kf_qr[1]++) hats += kf_q[1][kf_qr[1] % KF_QN].t < t0;
         check(hats == 0 && kg.pos == 0, "D15: without kg_count_in a song starts on beat 0 (the DEMO), nothing before it");
@@ -127,7 +129,7 @@ int main(void)
     for (s = 0; s < 2u; s++) {
         uint32_t nf, key;
         kf_init();
-        kg_start(s, 100, 0, 44100);
+        kg_start(s ? KF_SONG_NEON_CARRIER : KF_SONG_FIRST_LIGHT, 100, 0, 44100);
         nf = kg_note_frame(0);
         kg_update(nf - 22050u);
         kg.oct = kg.notes[0].oct + 1;            /* an octave off */
@@ -140,7 +142,7 @@ int main(void)
 
     /* by hand: NEON CARRIER (MED), the first note */
     kf_init();
-    kg_start(1, 100, 0, 44100);
+    kg_start(KF_SONG_NEON_CARRIER, 100, 0, 44100);
     n0 = kg_note_frame(0);
     kg_update(n0 - 44100u);
     {
@@ -169,13 +171,13 @@ int main(void)
     /* FREE SOLO (D14): CHROME HORIZON's, over its breakdown. Every key sounds and nothing is judged; the note at its end
      * is judged as ever, even pressed early, inside the solo */
     {
-        const kf_song_t *so = &KF_SONG[3];
+        const kf_song_t *so = &KF_SONG[KF_SONG_CHROME_HORIZON];
         check(so->nsolo == 1 && so->solos[0].a == 96 * 96 && so->solos[0].b == 112 * 96, "D14: CHROME HORIZON has its FREE SOLO, bars 25-28");
         if (so->nsolo) {
             uint32_t f, s0, at;
             int32_t sc, cb, j;
             kf_init();
-            kg_start(3, 100, 0, 44100);
+            kg_start(KF_SONG_CHROME_HORIZON, 100, 0, 44100);
             kg.auto_on = 1;
             for (f = 0; kg.pos < (int32_t)so->solos[0].a * 256 + KG_BEAT; f += 256u) { kg_ms = f / 44; kg_update(f); }
             kg.auto_on = 0;
@@ -199,11 +201,11 @@ int main(void)
     /* a MIDI keyboard's note just after an OCT shift, 80 ms early: judged in the octave it was mapped to a key in (the
      * song's), not in the player's, which follows only 220 ms after the shift: GOOD, not WRONG */
     {
-        const kf_song_t *so = &KF_SONG[1];
+        const kf_song_t *so = &KF_SONG[KF_SONG_NEON_CARRIER];
         uint32_t j, f = 0, at;
         int32_t oct;
         kf_init();
-        kg_start(1, 100, 0, 44100);
+        kg_start(KF_SONG_NEON_CARRIER, 100, 0, 44100);
         kg.midi_used = 1;
         for (j = 0; j < kg.n && kg.notes[j].t <= so->octs[0].t; j++) {}
         at = kg_note_frame(j) - 3528u;
@@ -217,7 +219,7 @@ int main(void)
         static const kf_cnote_t N2[2] = {{96 * 8, 96 * 21 / 20, 60, 0, 0, 0}, {96 * 8 + 24, 192, 60, 0, 0, 1}};
         uint32_t f;
         kf_init();
-        kg_start(1, 100, 0, 44100);
+        kg_start(KF_SONG_NEON_CARRIER, 100, 0, 44100);
         kg.notes = N2; kg.n = 2; kg.nst[0] = kg.nst[1] = KN_PENDING; kg.adn[0] = kg.adn[1] = 0;
         kg.auto_on = 1;
         for (f = 44100; f < 44100u * 8u; f += 256u) { kg_ms = f / 44; kg_update(f); }

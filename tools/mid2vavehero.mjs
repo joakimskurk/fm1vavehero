@@ -80,6 +80,8 @@ songs.forEach((s, i) => {
   s.n = { band: T.band.length };
 });
 w(`#define KF_NSONG ${songs.length}u`);
+w('/* each song\'s place in the list, by name (the list goes from the easiest song to the hardest: D21) */');
+songs.forEach((s, i) => w(`#define KF_SONG_${s.song.title.replace(/[^A-Z0-9]+/g, '_')} ${i}u`));
 w('static const kf_song_t KF_SONG[KF_NSONG] = {');
 songs.forEach((s, i) => {
   const S = s.song, T = s.tab;
