@@ -68,8 +68,9 @@ platform (0.5 at first, 0.6.1 now) that is tested on the host, in fm1-emu and on
       that misreads RAM)
 - [x] Two EXP songs and two more: KIRAMEKI RUSH and YOZORA SPARK (arcade J-pop, EXP), TURBO NOIR (outrun) and
       DISCO VOLTAGE (French house), both HARD
-- [x] D21: more EASY and MED songs, after the first review: VICTORY LAP and PIXEL PARADE (EASY), MANGO MOON and GHOST
-      PARTY (MED), each with a sound of its own; the list from the easiest song to the hardest. Built, not released yet
+- [x] D21: more EASY and MED songs, after the first review: BUBBLE HOP and PIXEL PARADE (EASY), COMET RALLY and GHOST
+      PARTY (MED), playful, each with a sound of its own; the list from the easiest song to the hardest. Built, not
+      released yet
 - [ ] MIDI import: tempo changes, and a keyswitch note to override the automatic octave shifts
 - [x] Sound check: renders of the reference as the ground truth for the port, as in RoboSeq (`tools/ref_tour.cjs`, `tests/kf/parity.py`)
 

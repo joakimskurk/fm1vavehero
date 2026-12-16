@@ -509,27 +509,29 @@ and kept across a restart; `tools/emu_timing.py --own`: a long song of 880 notes
 at most 20 % of a block; the extreme song at about 20 frames a second, its audio at most 45 %, no frame later than the
 93 ms the band is posted ahead).
 
-## D21 (2026-12-15): more EASY and MED songs, each with a sound of its own, the list from the easiest to the hardest
+## D21 (2026-12-15): more EASY and MED songs, playful and each with a sound of its own, the list from the easiest to the hardest
 
 **Decision.** Four new built-in songs, two EASY and two MED, so the list has 3 EASY, 4 MED, 3 HARD and 2 EXP songs (it
-had 1, 2, 3 and 2). Each is built on one idea and a few sounds picked for it, not a tour of every part and patch, and
-the player plays one voice all through the song:
+had 1, 2, 3 and 2). They are playful and lean on game music: each is built on one idea and a few sounds picked for
+it, not a tour of every part and patch, and the player plays one voice all through the song:
 
 | Song | Level | Its sound | The player's voice |
 |---|---|---|---|
-| VICTORY LAP | EASY | An anthem: a fanfare, strings, timpani, a marching snare, a glockenspiel | BRASS |
+| BUBBLE HOP | EASY | A platform game's bouncy tune in a shuffle: a bouncing bass, bubbles that answer the tune | GLASS |
 | PIXEL PARADE | EASY | A chiptune march: a triangle bass, square arpeggios, a square lead | SYN LEAD |
-| MANGO MOON | MED | Tropical pop: a marimba, a bouncing bass, the tresillo, a FREE SOLO | GLASS |
+| COMET RALLY | MED | A race: the start lights, driving octaves, gated drums, a FREE SOLO for the boost | BRASS |
 | GHOST PARTY | MED | A haunted dance: an organ, a walking bass, a theremin, jungle toms | FUZZ |
 
-A tune first: short phrases that repeat and answer each other, a chorus to sing, the hook heard before it is played.
-The EASY songs keep to one octave, one note at a time, in quarter, half and whole notes; the MED ones add syncopation,
-chords of two, holds and one or two octave shifts. Their levels come from their notes over time (D13), like every
-song's: VICTORY LAP 1.0, PIXEL PARADE 1.5, MANGO MOON 2.1, GHOST PARTY 2.5.
+A tune first, and one that moves: short notes that bounce, repeat and answer each other, the band answering in the
+rests, a chorus to sing, around a minute and a bit. The EASY songs keep to one octave, one note at a time, two or three
+a bar; the MED ones add syncopation, chords of two and an octave shift or two. Their levels come from their notes over
+time (D13), like every song's: BUBBLE HOP 1.5, PIXEL PARADE 1.5, COMET RALLY 2.5, GHOST PARTY 2.5. (A first VICTORY
+LAP, an anthem at 96 BPM, and MANGO MOON, tropical pop at 104, were too slow and long-drawn: replaced before a
+release.)
 
 The song list now goes from the easiest song to the hardest (by level, then by its rating), so a new player finds
-the easy ones at the top: VICTORY LAP, FIRST LIGHT, PIXEL PARADE, CHROME HORIZON, MANGO MOON, GHOST PARTY, NEON
-CARRIER, TURBO NOIR, ENGINE TOUR, DISCO VOLTAGE, KIRAMEKI RUSH, YOZORA SPARK. A song's best results stay with it (they
+the easy ones at the top: FIRST LIGHT, BUBBLE HOP, PIXEL PARADE, CHROME HORIZON, COMET RALLY, NEON CARRIER, GHOST
+PARTY, TURBO NOIR, ENGINE TOUR, DISCO VOLTAGE, KIRAMEKI RUSH, YOZORA SPARK. A song's best results stay with it (they
 are kept by its identity, not its place in the list). The FM-1 keeps 32 best results, not 16 (twelve built-in songs
 and eight of your own need 20); a save from 0.5 is read into the new one with its settings and results. (Back on
 0.5, the newer save is not read: 0.5 starts with its defaults.)

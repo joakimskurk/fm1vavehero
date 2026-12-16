@@ -2,7 +2,6 @@
 # 96 BPM, then 4 more), PLAY again, HOME to the songs (AUTO's result is not kept: the list still says NEW)
 300 btn 12
 600 btn 11
-750 enc 0 1
 900 btn 12
 6500 shot
 32500 shot

@@ -53,8 +53,8 @@ int main(void)
         p += snprintf(p, (size_t)(lv + sizeof lv - p), "%s%s", s ? "," : "", LV[KF_SONG[s].level & 3u]);
     }
     check(!strcmp(lv, "EASY,EASY,EASY,MED,MED,MED,MED,HARD,HARD,HARD,EXP,EXP"), "D12, D21: each song has its one level, "
-          "the list from the easiest to the hardest (VICTORY LAP, FIRST LIGHT, PIXEL PARADE EASY; CHROME HORIZON, MANGO MOON, "
-          "GHOST PARTY, NEON CARRIER MED; TURBO NOIR, ENGINE TOUR, DISCO VOLTAGE HARD; KIRAMEKI RUSH, YOZORA SPARK EXP)");
+          "the list from the easiest to the hardest (FIRST LIGHT, BUBBLE HOP, PIXEL PARADE EASY; CHROME HORIZON, COMET RALLY, "
+          "NEON CARRIER, GHOST PARTY MED; TURBO NOIR, ENGINE TOUR, DISCO VOLTAGE HARD; KIRAMEKI RUSH, YOZORA SPARK EXP)");
     run_song(KF_SONG_NEON_CARRIER, 1);           /* NEON CARRIER with SPREAD (D2) */
 
     /* D19: the lanes' keys moved along the keyboard (KNOB 1) play the same game; GLO in a song changes the layout with

@@ -103,7 +103,7 @@ async function choose(page, song) {                       /* a song's level is i
   check(await a.page.evaluate(() => window.KF.G.scr) === 'songs', 'PLAY on the splash opens SONGS');
   await screen(a.page, '02-songs');
   const charts = await a.page.evaluate(() => window.KF.SONGS.map(s => ({ title: s.title, level: window.KF.LEVELS[s.level], notes: window.KF.buildChart(s).notes.length, melody: s.melody.length })));
-  check(charts.map(c => c.title + ' ' + c.level).join() === 'VICTORY LAP EASY,FIRST LIGHT EASY,PIXEL PARADE EASY,CHROME HORIZON MED,MANGO MOON MED,GHOST PARTY MED,NEON CARRIER MED,TURBO NOIR HARD,ENGINE TOUR HARD,DISCO VOLTAGE HARD,KIRAMEKI RUSH EXP,YOZORA SPARK EXP' && charts.every(c => c.notes > 10 && c.notes === c.melody),
+  check(charts.map(c => c.title + ' ' + c.level).join() === 'FIRST LIGHT EASY,BUBBLE HOP EASY,PIXEL PARADE EASY,CHROME HORIZON MED,COMET RALLY MED,NEON CARRIER MED,GHOST PARTY MED,TURBO NOIR HARD,ENGINE TOUR HARD,DISCO VOLTAGE HARD,KIRAMEKI RUSH EXP,YOZORA SPARK EXP' && charts.every(c => c.notes > 10 && c.notes === c.melody),
     'D12, D21: one chart a song, at its own level, the play track as written, the list from the easiest to the hardest: ' + JSON.stringify(charts));
   const rates = await a.page.evaluate(() => window.KF.SONGS.map(s => ({ t: s.title, r: +s.rate.rating.toFixed(2), l: s.rate.level, own: s.level })));
   check(rates.every(x => x.l === x.own), 'D13: the built-in songs have no LEVEL marker, their levels are counted from their notes over time: ' + JSON.stringify(rates));

@@ -907,115 +907,94 @@ def copy_bars(notes, a, n, to, dp=0):
     return [(t - a * 4 + to * 4, p + dp, ln, v) for t, p, ln, v in notes if a * 4 <= t < (a + n) * 4]
 
 
-# VICTORY LAP: an anthem on brass and strings (an original song). 96 BPM in B flat (written in C, played 2 semitones
-# down: `key`). A fanfare, a verse over the strings, a chorus for the whole band, a quiet bridge with a glockenspiel,
-# the chorus again with the glockenspiel two octaves over the tune, and timpani to end on. EASY: long notes, one at a
-# time, inside one octave.
-VICTORY_TEXT = """
-2: C4 0 2 | E4 2 1 | G4 3 1
-3: A4 0 3 | G4 3 1
-4: E4 0 2 | C4 2 1 | E4 3 1
-5: D4 0 4
-6: E4 0 2 | A4 2 1 | C5 3 1
-7: C5 0 3 | A4 3 1
-8: G4 0 2 | F4 2 1 | D4 3 1
-9: G4 0 4
-10: C5 0 3 | A4 3 1
-11: G4 0 2 | E4 2 1 | G4 3 1
-12: B4 0 2 | A4 2 1 | G4 3 1
-13: A4 0 4
-14: C5 0 3 | A4 3 1
-15: G4 0 2 | E4 2 1 | C5 3 1
-16: B4 0 2 | A4 2 1 | B4 3 1
-17: C5 0 4
-18: E4 0 2 | A4 2 2
-19: C5 0 2 | A4 2 2
-20: G4 0 2 | E4 2 2
-21: D4 0 2 | G4 2 2"""
+# BUBBLE HOP: a bouncy platform-game tune (an original song). 132 BPM in C major, with a shuffle: the band's eighths
+# swing (the second of a pair two thirds of a beat in). The tune bounces like a ball (a note, the same note again on
+# the swung eighth, then a step away), bubbles on a pluck answer it, the chorus hops down and up the steps with the
+# bubbles echoing each hop, and the second time round a square lead plays along an octave up. EASY: two or three short
+# notes a bar inside one octave, and the band fills the rest.
+BUBBLE_TEXT = """
+2: G4 0 .4 | G4 .67 .3 | E4 1 1
+3: A4 0 .4 | A4 .67 .3 | C5 1 1
+4: A4 0 .4 | G4 .67 .3 | F4 1 1
+5: G4 0 2
+6: G4 0 .4 | G4 .67 .3 | E4 1 1
+7: A4 0 .4 | A4 .67 .3 | C5 1 1
+8: F4 0 .4 | A4 .67 .3 | C5 1 .5 | B4 2 1
+9: C5 0 1.5
+10: C5 0 .5 | A4 1 .5 | F4 2 .5
+11: B4 0 .5 | G4 1 .5 | D4 2 .5
+12: E4 0 .5 | G4 1 .5 | B4 2 .5
+13: C5 0 2
+14: C5 0 .5 | A4 1 .5 | F4 2 .5
+15: B4 0 .5 | G4 1 .5 | D4 2 .5
+16: E4 0 .5 | G4 .67 .3 | C5 1 1
+17: C5 0 1.5"""
 
 
-def victory_play():
-    """the play track: as written, and its chorus (bars 11-18) again in bars 23-30"""
-    notes = melody(VICTORY_TEXT)
-    return notes + copy_bars(notes, 10, 8, 22)
+def bubble_play():
+    """the play track: the bounce and the steps (bars 3-18), both again (bars 19-34), and a last note"""
+    notes = melody(BUBBLE_TEXT)
+    return notes + copy_bars(notes, 2, 16, 18) + melody('34: C5 0 1')
 
 
-VICTORY_LAP = dict(
-    file='victory-lap.mid', title='VICTORY LAP', bpm=96, key=-2,
-    chords=['C', 'G'] + ['C', 'F', 'C', 'G', 'Am', 'F', 'G', 'G'] + ['F', 'C', 'G', 'Am', 'F', 'C', 'G', 'C']
-           + ['Am', 'F', 'C', 'G'] + ['F', 'C', 'G', 'Am', 'F', 'C', 'G', 'C'] + ['C'],
-    phrases=[(2, 3), (6, 7), (10, 11), (14, 15), (18, 19), (22, 23), (26, 27)],
-    play=victory_play())
+BUBBLE_HOP = dict(
+    file='bubble-hop.mid', title='BUBBLE HOP', bpm=132,
+    chords=['C', 'G'] + (['C', 'Am', 'F', 'G', 'C', 'Am', 'F G', 'C'] + ['F', 'G', 'Em', 'Am', 'F', 'G', 'C', 'C']) * 2 + ['C'],
+    phrases=[(2, 3), (6, 7), (10, 11), (14, 15), (18, 19), (22, 23), (26, 27), (30, 31)],
+    play=bubble_play())
 
 
-def arrange_victory_lap(s):
-    """brass and strings: a fanfare on BRASS LEAD over timpani (BOOM's toms), the verse on STRINGS over a SUB bass, the
-    chorus with a marching snare and brass hits, the bridge on a glockenspiel (BELL), the last chorus with the
-    glockenspiel two octaves over the tune and the brass hitting twice a bar"""
-    bass, pad, arp, lead, drums = [], [], [], [], []
+def arrange_bubble_hop(s):
+    """a shuffle: a bouncing PULSE bass (root, fifth, octave, fifth, and a swung step into the next chord), TINE on the
+    backbeat, bubbles on PLUCK where the tune rests (a swung run up the chord after each bounce, the hops echoed an
+    octave up in the chorus), dry drums (TIGHT) with swung hi-hats, and SQUARE LEAD with the tune an octave up the
+    second time round"""
+    bass, arp, keys, lead, drums = [], [], [], [], []
     tune = s['play']
-    bars = len(s['chords'])
+    chords = s['chords']
+    bars = len(chords)
+    sw = (0, .67, 1, 1.67, 2, 2.67, 3, 3.67)                            # the shuffle's eighths in a bar
     for bar in range(bars):
         last = bar == bars - 1
-        intro, verse, bridge, final = bar < 2, 2 <= bar < 10, 18 <= bar < 22, 22 <= bar < 30
-        for t, ch, ln in segments(s['chords'], bar):
-            r, v = bass_root(ch), voicing(ch, 55)                       # the strings: G3..F#4
-            if last:
-                pad += [(t, p, 4, 86) for p in v + [v[0] + 12]]
-                bass.append((t, r, 4, 110))
-                lead += [(t, p, 3.5, 92) for p in voicing(ch, 60)]
-                continue
-            if intro:
-                pad += [(t, p, ln, 60 + bar * 8) for p in v]
-                bass.append((t, r, ln - .1, 88))
-            elif verse:
-                pad += [(t, p, ln, 60 if bar < 6 else 66) for p in v]
-                bass.append((t, r, ln - .1, 92))
-            elif bridge:
-                pad += [(t, p, ln, 56) for p in voicing(ch, 52)]
-                bass.append((t, r, ln - .1, 84))
-                g = voicing(ch, 79)                                     # the glockenspiel: G5..F#6
-                arp += [(t + k, p, .9, 56 if k == 0 else 46) for k, p in enumerate(g + [g[0] + 12])]
-            else:                                                       # the choruses
-                pad += [(t, p, ln, 82 if final else 76) for p in v + [v[-1] + 12]]
-                bass += [(t, r, 1.9, 104), (t + 2, r + 7, 1.9, 96)]
-                hits = ((0, 1.4), (3, .8)) if final else ((0, 1.4),)
-                lead += [(t + o, p, l, 80) for o, l in hits for p in voicing(ch, 60)]
         b0 = bar * 4
+        notes = [n for n in tune if b0 <= n[0] < b0 + 4]
+        for t, ch, ln in segments(chords, bar):
+            r, tones = bass_root(ch), voicing(ch, 72)                  # the bubbles: C5..B5
+            if last:
+                bass.append((t, r, 2, 110))
+                keys += [(t, p, 2.5, 66) for p in voicing(ch, 60)]
+                arp += [(t + k / 3, p, .3 if k < 3 else 1.5, 72) for k, p in enumerate(tones + [tones[0] + 12])]
+                continue
+            steps = ((0, 0), (1, 7), (2, 12), (3, 7)) if ln == 4 else ((0, 0), (1, 7))
+            bass += [(t + o, r + d, .35, 104 if o in (0, 2) else 88) for o, d in steps]
+            keys += [(t + o, p, .3, 54) for o in ((1, 3) if ln == 4 else (1,)) for p in voicing(ch, 60)]
         if last:
-            drums += [(b0, KICK, 118), (b0, CRASH, 108), (b0, TOM_LO, 112)]
+            drums += [(b0, KICK, 118), (b0, CRASH, 104)]
             continue
-        if intro:
-            if bar == 0:
-                drums += [(b0, TOM_LO, 104), (b0, CRASH, 92)]
-            else:                                                       # a timpani roll into the verse
-                drums += [(b0 + 2 + k * .25, TOM_LO if k < 4 else TOM_MID, 80 + k * 5) for k in range(8)]
-            continue
-        if verse:
-            drums += [(b0, KICK, 88), (b0 + 2, KICK, 80)]
-            if bar >= 6:
-                drums += [(b0 + 1, SNARE, 70), (b0 + 3, SNARE, 74)]
-            if bar == 9:
-                drums += [(b0 + 2 + k * .25, SNARE, 70 + k * 5) for k in range(8)]   # the roll into the chorus
-        elif bridge:
-            drums.append((b0, KICK, 78))
-            if bar == 21:
-                drums += [(b0 + k * .25, SNARE, 50 + k * 4) for k in range(16)]
-        else:
-            drums += [(b0, KICK, 112), (b0 + 2, KICK, 104), (b0 + 1, SNARE, 104), (b0 + 3, SNARE, 104),
-                      (b0 + 3.5, SNARE, 72), (b0 + 3.75, SNARE, 80)]   # the march's pick-up
-            drums += [(b0 + k * .5, HAT, 60 if k % 2 == 0 else 50) for k in range(8)]
-            if bar in (17, 29):
-                drums += [(b0 + 3 + k * .25, (TOM_HI, TOM_MID, TOM_LO, TOM_LO)[k], 100 + k * 4) for k in range(4)]
-        if bar in (2, 10, 14, 22, 26):
-            drums.append((b0, CRASH, 100))
-    lead += melody('''
-0: G4 0 .67 | G4 .67 .33 | C5 1 1 | E5 2 2
-1: D5 0 .67 | D5 .67 .33 | B4 1 1 | G4 2 2''', 88)                      # the fanfare
-    arp += [(t, p + 24, min(ln, 1), 52) for t, p, ln, v in tune if 22 * 4 <= t < 30 * 4]
-    ks = dict(PLAY=[(0, 2)], BASS=[(0, 2)], PAD=[(0, 1)], ARP=[(0, 1)], LEAD=[(0, 2)],   # BRASS, SUB, STRINGS, BELL,
-              DRUMS=[(0, 2)])                                                           # BRASS LEAD, BOOM
-    return dict(BASS=bass, PAD=pad, ARP=arp, LEAD=lead, DRUMS=drums, KS=ks)
+        nxt = bass_root(chords[bar + 1].split()[0])
+        bass.append((b0 + 3.67, nxt - 1, .25, 80))                     # the swung step into the next chord
+        ch = chords[bar].split()[-1]
+        tones = voicing(ch, 72)
+        if bar < 2:                                                     # the intro: bubbles up the chord, twice
+            arp += [(b0 + o, (tones + [tones[0] + 12])[k % 4] - 12 * (k < 4), .3, 50 + 3 * k) for k, o in enumerate(sw)]
+        elif notes and max(n[0] for n in notes) < b0 + 2 and max(n[0] + n[2] for n in notes) <= b0 + 2.01:
+            if (bar - 2) % 16 < 8:                                      # after a bounce: a swung run up the chord
+                arp += [(b0 + o, p, .28, 60 + 4 * k) for k, (o, p) in enumerate(zip((2, 2.67, 3, 3.67), tones + [tones[0] + 12]))]
+            else:                                                       # a rest in the chorus: the run down
+                arp += [(b0 + o, p, .28, 64) for o, p in zip((2, 2.67, 3, 3.67), [tones[0] + 12] + tones[::-1])]
+        elif (bar - 2) % 16 >= 8 and len(notes) == 3 and all(n[0] - b0 in (0, 1, 2) for n in notes):
+            arp += [(b0 + 3 + k / 3, n[1] + 12, .25, 58) for k, n in enumerate(sorted(notes))]   # the hops echoed
+        drums += [(b0, KICK, 108), (b0 + 2, KICK, 100), (b0 + 1, SNARE, 84), (b0 + 3, SNARE, 84)]
+        drums += [(b0 + o, HAT, 62 if o == int(o) else 44) for o in sw]
+        if bar >= 18:
+            drums += [(b0 + 1, CLAP, 70), (b0 + 3, CLAP, 70)]
+        if bar in (1, 9, 17, 25, 33):
+            drums += [(b0 + 3 + k / 3, (TOM_HI, TOM_MID, TOM_LO)[k], 96) for k in range(3)]
+        if bar in (10, 18, 26):                                          # (not at bar 3: over the light intro, the FM-1's
+            drums.append((b0, CRASH, 96))                               # crash is brighter than the reference's)
+    lead += [(t, p + 12, ln, 60) for t, p, ln, v in tune if t >= 18 * 4]   # the second time round
+    ks = dict(PLAY=[(0, 3)], BASS=[(0, 0)], ARP=[(0, 0)], KEYS=[(0, 1)], LEAD=[(0, 1)], DRUMS=[(0, 1)])   # GLASS, PULSE,
+    return dict(BASS=bass, ARP=arp, KEYS=keys, LEAD=lead, DRUMS=drums, KS=ks)       # PLUCK, TINE, SQUARE LEAD, TIGHT
 
 
 # PIXEL PARADE: a chiptune march (an original song). 108 BPM in C major. The hook first on a square lead, a verse that
@@ -1102,97 +1081,97 @@ def arrange_pixel_parade(s):
     return dict(BASS=bass, ARP=arp, LEAD=lead, DRUMS=drums, KS=ks)                         # SQUARE, SQUARE LEAD, TIGHT
 
 
-# MANGO MOON: tropical pop (an original song). 104 BPM in G major (written in C, played 5 semitones down: `key`). A
-# marimba figure from the first bar, a verse that swings down on the 3-3-2 of the tresillo, a chorus an octave up that
-# skips on the sixteenths, a FREE SOLO over the marimba, and the chorus again. MED: syncopation, chords of two, hold
-# notes, one octave shift.
-MANGO_TEXT = """
-4: C5 0 1.5 | B4 1.5 1.5 | G4 3 1
-5: B4 0 1.5 | A4 1.5 1.5 | E4 3 1
-6: A4 0 1.5 | G4 1.5 1.5 | E4 3 .5 | G4 3.5 .5
-7: A4 0 3
-8: C5 0 1.5 | B4 1.5 1.5 | G4 3 1
-9: B4 0 1.5 | A4 1.5 1.5 | G4 3 1
-10: E4 0 1.5 | G4 1.5 1.5 | A4 3 .5 | C5 3.5 .5
-11: B4 0 2
-12: A5 0 .75 | C6 .75 .75 | A5 1.5 1 | F5+A5 2.5 1.5
-13: G5 0 .75 | C6 .75 .75 | G5 1.5 1 | E5+G5 2.5 1.5
-14: D5 0 .75 | G5 .75 .75 | B5 1.5 1 | A5 2.5 .5 | G5 3 1
-15: A5+C6 0 1.5 | G5 1.5 .5 | E5 2 .5 | G5 2.5 .5 | A5 3 1
-16: A5 0 .75 | C6 .75 .75 | A5 1.5 1 | F5+A5 2.5 1.5
-17: G5 0 .75 | C6 .75 .75 | G5 1.5 1 | E5+G5 2.5 1.5
-18: D5 0 .75 | G5 .75 .75 | B5 1.5 1 | C6 2.5 .5 | B5 3 1
-19: E5+C6 0 2.5"""
+# COMET RALLY: a race (an original song). 150 BPM in C major. The start lights first (three beeps and a high one), the
+# band in at full speed, a verse that drives on the 3-3-2 over an octave bass, a chorus an octave up to shout along
+# with, a FREE SOLO for the boost, the chorus again, and the beeps at the finish line. The player's voice is BRASS.
+# MED: eighths and syncopation, chords of two, one octave shift.
+COMET_TEXT = """
+4: C5 0 .75 | G4 .75 .75 | E4 1.5 .5 | G4 2 1
+5: A4 0 .75 | G4 .75 .75 | E4 1.5 .5 | C4 2 1
+6: F4 0 .75 | A4 .75 .75 | C5 1.5 1.5
+7: D4 0 .75 | G4 .75 .75 | B4 1.5 1.5
+8: C5 0 .75 | G4 .75 .75 | E4 1.5 .5 | G4 2 1
+9: A4 0 .75 | C5 .75 .75 | A4 1.5 .5 | G4 2 1
+10: F4 0 .5 | A4 .5 .5 | C5 1 .5 | A4 1.5 .5 | F4 2 1
+11: D4 0 .5 | G4 .5 .5 | B4 1 1
+12: C6 0 .5 | C6 .5 .5 | A5 1 1.5 | F5 3 .5
+13: B5 0 .5 | B5 .5 .5 | G5 1 1.5 | D5 3 .5
+14: G5 0 .5 | G5 .5 .5 | E5 1 1 | G5 2 .5 | B5 2.5 1
+15: A5+C6 0 2
+16: C6 0 .5 | C6 .5 .5 | A5 1 1.5 | F5 3 .5
+17: B5 0 .5 | B5 .5 .5 | G5 1 1 | A5 2 .5 | B5 2.5 .5
+18: C6 0 1 | G5 1 .5 | E5 1.5 .5 | C5 2 1
+19: E5+G5 0 1"""
 
 
-def mango_play():
-    """the play track: as written, and its chorus (bars 13-20) again in bars 25-32, after the FREE SOLO"""
-    notes = melody(MANGO_TEXT)
+def comet_play():
+    """the play track: as written, and the chorus (bars 13-20) again in bars 25-32, after the FREE SOLO"""
+    notes = melody(COMET_TEXT)
     return notes + copy_bars(notes, 12, 8, 24)
 
 
-MANGO_MOON = dict(
-    file='mango-moon.mid', title='MANGO MOON', bpm=104, key=-5,
-    chords=['C', 'Em', 'Am', 'F'] + ['C', 'Em', 'Am', 'F', 'C', 'Em', 'Am', 'G'] + ['F', 'C', 'G', 'Am', 'F', 'C', 'G', 'C']
-           + ['Am', 'F', 'C', 'G'] + ['F', 'C', 'G', 'Am', 'F', 'C', 'G', 'C'] + ['C'],
+COMET_RALLY = dict(
+    file='comet-rally.mid', title='COMET RALLY', bpm=150,
+    chords=['C', 'C', 'C', 'G'] + ['C', 'Am', 'F', 'G', 'C', 'Am', 'F', 'G'] + ['F', 'G', 'Em', 'Am', 'F', 'G', 'C', 'C']
+           + ['C', 'Bb', 'F', 'G'] + ['F', 'G', 'Em', 'Am', 'F', 'G', 'C', 'C'] + ['C'],
     phrases=[(4, 5), (8, 9), (12, 13), (16, 17), (24, 25), (28, 29)],
     solos=[(20, 23)],
-    play=mango_play())
+    play=comet_play())
 
 
-def arrange_mango_moon(s):
-    """tropical: a marimba (BELL) on a skipping figure from the first bar, a bouncing FM BASS on the tresillo, TINE
-    chords (warm halves in the verse, chopped on the offbeats in the chorus), a GLASS PAD under the chorus, and dry
-    drums (TIGHT) with a rimshot on the tresillo, claps, and four on the floor in the chorus"""
-    bass, pad, arp, keys, drums = [], [], [], [], []
+def arrange_comet_rally(s):
+    """a race: the start lights on SAW LEAD over an engine (the bass revving up), then an FM BASS on driving octaves,
+    gated drums (GATED), SAW LEAD hits where the verse's phrases end, a SUPERSAW and a SQUARE arpeggio on the
+    sixteenths in the chorus and the boost, and the beeps again at the finish"""
+    bass, pad, arp, lead, drums = [], [], [], [], []
     bars = len(s['chords'])
     for bar in range(bars):
         last = bar == bars - 1
-        intro, verse, solo = bar < 4, 4 <= bar < 12, 20 <= bar < 24
+        b0 = bar * 4
+        verse, solo = 4 <= bar < 12, 20 <= bar < 24
         chorus = 12 <= bar < 20 or 24 <= bar < 32
         for t, ch, ln in segments(s['chords'], bar):
-            r = bass_root(ch)
-            a, b, c = voicing(ch, 60)
+            r, tones = bass_root(ch), voicing(ch, 72)                  # the arpeggio: C5..B5
             if last:
-                arp += [(t + k * .25, p, .3 if k < 3 else 2, 60) for k, p in enumerate((a, b, c, a + 12))]
-                bass.append((t, r, 2, 100))
-                keys += [(t, p, 3, 56) for p in voicing(ch, 55)]
+                bass.append((t, r, 2, 112))
+                pad += [(t, p, 3, 70) for p in voicing(ch, 60)]
                 continue
-            arp += [(t + o, p, .3, 66 if o in (0, 2) else 54) for o, p in ((0, a), (.75, c), (1.5, a + 12), (2, b), (2.75, c),
-                                                                       (3.5, b))]
-            if bar >= 2:
-                bass += [(t + o, r + d, l, 104 if o in (0, 2) else 88) for o, d, l in ((0, 0, .6), (.75, 0, .5), (1.5, 7, .4),
-                                                                                    (2, 0, .6), (2.75, 0, .5), (3.5, 12, .4))]
-            if chorus:
-                keys += [(t + o, p, .25, 54) for o in (.5, 1.5, 2.5, 3.5) for p in voicing(ch, 55)]
-                pad += [(t, p, ln, 44) for p in voicing(ch, 64)]
-            elif solo:
-                keys += [(t, p, 3.8, 46) for p in voicing(ch, 55)]
-            elif verse or bar >= 2:
-                keys += [(t + o, p, 1.8, 48) for o in (0, 2) for p in voicing(ch, 55)]
-        b0 = bar * 4
+            if bar < 2:                                                 # the engine, revving up
+                bass += [(t + k * .25, r, .2, 40 + bar * 24 + k) for k in range(16)]
+                continue
+            bass += [(t + k * .5, r + (12 if k % 2 else 0), .4, 106 if k % 2 == 0 else 92) for k in range(8)]
+            if chorus or solo:
+                pad += [(t, p, ln - .05, 54 if chorus else 48) for p in voicing(ch, 60)]
+                seq = tones + [tones[0] + 12]
+                arp += [(t + k * .25, seq[k % 4], .2, 50 if k % 4 == 0 else 40) for k in range(16)]
+            if verse and bar % 2 == 1:                                  # hits where a phrase ends
+                lead += [(t + o, p, .3, 78) for o in (3, 3.5) for p in voicing(ch, 64)]
         if last:
-            drums += [(b0, KICK, 112), (b0, CRASH, 96)]
+            drums += [(b0, KICK, 120), (b0, CRASH, 110)]
             continue
-        rim = [(b0 + o, 37, 64) for o in (.75, 1.5, 2.75, 3.5)]          # 37: a rimshot, on the tresillo
-        if intro:
-            drums += rim + ([(b0, KICK, 96), (b0 + 2, KICK, 92)] if bar >= 2 else [])
+        if bar < 2:
+            if bar == 1:
+                drums += [(b0 + 2 + k * .25, SNARE, 60 + k * 7) for k in range(8)]
             continue
-        if chorus:
-            drums += rim + [(b0 + o, KICK, 106) for o in range(4)] + [(b0 + 1, CLAP, 96), (b0 + 3, CLAP, 96)]
-            drums += [(b0 + o + .5, OHAT, 60) for o in range(4)] + [(b0 + k * .25, HAT, 36) for k in range(16) if k % 2]
+        if chorus or solo:
+            drums += [(b0 + o, KICK, 112) for o in range(4)] + [(b0 + 1, SNARE, 106), (b0 + 3, SNARE, 106)]
+            drums += [(b0 + 1, CLAP, 90), (b0 + 3, CLAP, 90)] + [(b0 + o + .5, OHAT, 62) for o in range(4)]
+            if solo:
+                drums += [(b0 + k * .25, HAT, 40) for k in range(16) if k % 2]
         else:
-            drums += rim + [(b0, KICK, 104), (b0 + 2, KICK, 100)] + [(b0 + o + .5, HAT, 54) for o in range(4)]
-            if verse:
-                drums += [(b0 + 1, CLAP, 80), (b0 + 3, CLAP, 80)]
-        if bar == 11:
-            drums += [(b0 + 2 + k * .25, 37, 60 + k * 6) for k in range(8)]
-        if bar in (19, 31):
-            drums += [(b0 + 3 + k * .25, (TOM_HI, TOM_MID, TOM_LO, TOM_LO)[k], 92 + k * 4) for k in range(4)]
-        if bar in (12, 24):
-            drums.append((b0, CRASH, 96))
-    ks = dict(PLAY=[(0, 3)], BASS=[(0, 1)], PAD=[(0, 2)], ARP=[(0, 1)], KEYS=[(0, 1)], DRUMS=[(0, 1)])   # GLASS, FM BASS,
-    return dict(BASS=bass, PAD=pad, ARP=arp, KEYS=keys, DRUMS=drums, KS=ks)       # GLASS PAD, BELL, TINE, TIGHT
+            drums += [(b0, KICK, 110), (b0 + 2, KICK, 104), (b0 + 2.5, KICK, 90), (b0 + 1, SNARE, 104), (b0 + 3, SNARE, 104)]
+            drums += [(b0 + k * .5, HAT, 60 if k % 2 == 0 else 46) for k in range(8)]
+        if bar in (11, 19, 23, 31):
+            drums += [(b0 + 3 + k * .25, (TOM_HI, TOM_HI, TOM_MID, TOM_LO)[k], 100 + k * 4) for k in range(4)]
+        if bar in (2, 4, 12, 20, 24):
+            drums.append((b0, CRASH, 104))
+    lead += melody('''
+0: C5 0 .3 | C5 2 .3
+1: C5 0 .3 | C6 2 2''', 92)                                            # the start lights
+    e = (bars - 1) * 4
+    lead += [(e + o, p, ln, 92) for o, p, ln in ((0, 72, .3), (.5, 72, .3), (1, 84, 2))]   # and the finish
+    ks = dict(PLAY=[(0, 2)], BASS=[(0, 1)], PAD=[(0, 0)], ARP=[(0, 2)], LEAD=[(0, 0)], DRUMS=[(0, 0)])   # BRASS, FM BASS,
+    return dict(BASS=bass, PAD=pad, ARP=arp, LEAD=lead, DRUMS=drums, KS=ks)  # SUPERSAW, SQUARE, SAW LEAD, GATED
 
 
 # GHOST PARTY: a haunted dance (an original song). 124 BPM in E minor (written in A minor, played 5 semitones down:
@@ -1367,10 +1346,10 @@ def write_song(s, parts):
 def main():
     os.makedirs(os.path.join(HERE, 'songs'), exist_ok=True)
     files = []
-    for s, arrange in ((VICTORY_LAP, arrange_victory_lap), (FIRST_LIGHT, arrange_first_light),      # the list: from the
+    for s, arrange in ((FIRST_LIGHT, arrange_first_light), (BUBBLE_HOP, arrange_bubble_hop),       # the list: from the
                        (PIXEL_PARADE, arrange_pixel_parade), (CHROME_HORIZON, arrange_chrome_horizon),  # easiest song to
-                       (MANGO_MOON, arrange_mango_moon), (GHOST_PARTY, arrange_ghost_party),           # the hardest (D21)
-                       (NEON_CARRIER, arrange_neon_carrier), (TURBO_NOIR, arrange_turbo_noir),
+                       (COMET_RALLY, arrange_comet_rally), (NEON_CARRIER, arrange_neon_carrier),        # the hardest (D21)
+                       (GHOST_PARTY, arrange_ghost_party), (TURBO_NOIR, arrange_turbo_noir),
                        (ENGINE_TOUR, arrange_engine_tour), (DISCO_VOLTAGE, arrange_disco_voltage),
                        (KIRAMEKI_RUSH, arrange_kirameki_rush), (YOZORA_SPARK, arrange_yozora_spark)):
         data = write_song(s, arrange(s))

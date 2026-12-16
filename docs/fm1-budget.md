@@ -32,7 +32,7 @@ of this page).
 | The title screen's image above the horizon (240 × 148, RGB565) | flash | 69 KB. The floor below the horizon is drawn live. |
 | The sky above the highway (240 × 20, RGB565, D10) | flash | 9.6 KB |
 | Wave tables and curves (tanh, bitcrush) | flash | about 10 KB |
-| Built-in songs, 8 bytes per note | flash | 3–16 KB a song: FIRST LIGHT 3 KB, VICTORY LAP 5 KB, ENGINE TOUR 16 KB, YOZORA SPARK 15 KB. **The twelve are 127 KB** (the eight in 0.5, 94 KB). |
+| Built-in songs, 8 bytes per note | flash | 3–16 KB a song: FIRST LIGHT 3 KB, ENGINE TOUR 16 KB, YOZORA SPARK 15 KB. **The twelve are 129 KB** (the eight in 0.5, 94 KB). |
 | **Total flash** | | **324 KB of 568** (measured, with the twelve songs; 290 KB with the eight), room for about 20 more songs |
 | Game state, voices, MIDI MODE buffer (one bar), LINK | RAM | about 15 KB of 96 |
 | Screen canvas | pool | 59 KB (240 × 124, two strips) or 113 KB (the whole screen) |

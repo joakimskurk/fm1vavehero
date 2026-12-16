@@ -1,20 +1,26 @@
 [
  {
   "name": "bars 1-4",
-  "rms_db": -20.86,
-  "peak": 0.6198,
-  "bright": 0.0575
+  "rms_db": -19.75,
+  "peak": 0.6087,
+  "bright": 0.2022
  },
  {
   "name": "bars 5-8",
-  "rms_db": -15.94,
-  "peak": 0.6851,
-  "bright": 0.0829
+  "rms_db": -16.38,
+  "peak": 0.6259,
+  "bright": 0.1648
  },
  {
   "name": "bars 9-12",
-  "rms_db": -15.49,
-  "peak": 0.6982,
-  "bright": 0.0822
+  "rms_db": -16.09,
+  "peak": 0.6143,
+  "bright": 0.117
+ },
+ {
+  "name": "bars 13-16",
+  "rms_db": -15.29,
+  "peak": 0.6714,
+  "bright": 0.1774
  }
 ]
