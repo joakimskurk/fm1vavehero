@@ -1,7 +1,7 @@
 # Does it all fit on the FM-1? Memory, CPU and graphics
 
-**Short answer: yes.** The memory has plenty of room for the engine, the graphics, the eight built-in songs and about 20
-more, 8 of your own songs and all the scores.
+**Short answer: yes.** The memory has plenty of room for the engine, the graphics, the twelve built-in songs (eight in
+0.5) and about 20 more, 8 of your own songs and all the scores.
 The graphics cost little. The audio is the tight part. As it is in the reference, it sits on the edge, but with fixed
 limits it ends up around 30 % of the chip.
 
@@ -32,8 +32,8 @@ of this page).
 | The title screen's image above the horizon (240 × 148, RGB565) | flash | 69 KB. The floor below the horizon is drawn live. |
 | The sky above the highway (240 × 20, RGB565, D10) | flash | 9.6 KB |
 | Wave tables and curves (tanh, bitcrush) | flash | about 10 KB |
-| Built-in songs, 8 bytes per note | flash | 3–16 KB a song: FIRST LIGHT 3 KB, ENGINE TOUR 16 KB, YOZORA SPARK 15 KB. **The eight are 94 KB.** |
-| **Total flash** | | **285 KB of 568** (measured, with the eight songs), room for about 20 more songs |
+| Built-in songs, 8 bytes per note | flash | 3–16 KB a song: FIRST LIGHT 3 KB, VICTORY LAP 5 KB, ENGINE TOUR 16 KB, YOZORA SPARK 15 KB. **The twelve are 127 KB** (the eight in 0.5, 94 KB). |
+| **Total flash** | | **324 KB of 568** (measured, with the twelve songs; 290 KB with the eight), room for about 20 more songs |
 | Game state, voices, MIDI MODE buffer (one bar), LINK | RAM | about 15 KB of 96 |
 | Screen canvas | pool | 59 KB (240 × 124, two strips) or 113 KB (the whole screen) |
 | Tempo delay, dotted eighth down to 80 BPM, mono | pool | about 50 KB |
@@ -148,7 +148,7 @@ The renders are identical byte for byte (the engine tour, the worst case, 60 s o
 the test scripts are identical pixel for pixel.
 
 The sound is checked against the reference: all 25 patches and 4 drum kits are within 1.5 dB and 25 % brightness,
-most within 0.3 dB. Every fourth bar of the first 30 seconds of all eight songs is within 1.1 dB, except the verses of
+most within 0.3 dB. Every fourth bar of the first 30 seconds of all twelve songs is within 1.1 dB, except the verses of
 KIRAMEKI RUSH and YOZORA SPARK, up to 3.0 dB louder: there FM EP and BELL EP repeat the same notes fast, and how their
 phases meet differs by chance (D8). Checked by `tests/run_vavehero.sh`, with those windows in `tests/kf/parity-allow.txt`.
 

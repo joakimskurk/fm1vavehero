@@ -167,7 +167,7 @@ because the pads have long release tails. With the budget the sound uses 31.6 % 
 game around it (measured in fm1-emu). A 2.8 s convolution is far beyond what the chip can do.
 
 **Checked by.** `tests/run_vavehero.sh`: all 25 patches and 4 drum kits within 1.5 dB and 25 % brightness of the
-reference, most within 0.3 dB, and every fourth bar of the first 30 seconds of the eight songs within 1.1 dB. The
+reference, most within 0.3 dB, and every fourth bar of the first 30 seconds of the songs within 1.1 dB. The
 exception is the verses of KIRAMEKI RUSH and YOZORA SPARK, up to 3.0 dB louder on the FM-1: there FM EP and BELL EP
 repeat the same notes fast, and how their phases meet differs by chance (the FM point above;
 `tests/kf/parity-allow.txt`).
