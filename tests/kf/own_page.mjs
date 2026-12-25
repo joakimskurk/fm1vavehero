@@ -4,9 +4,13 @@
 // web/make_site.py makes it, and behind its Web MIDI an FM-1 of the test's own whose song link is the firmware's own
 // code (tests/kf/kl_serve.c: firmware/src/kf_lib.h as it is, the flash in memory). The page's buttons are pressed as
 // a person would:
-//   connect; .mid files picked (a tune, a long one for two slots, a built-in song, one that is no MIDI file); sent; a
-//   tune sent again replaces itself; BUSY in a song; the slots filled until a long one finds no room; one removed;
-//   the safe start (remove them all); an older VaveHero (no answer); another firmware
+//   connect; .mid files picked (a tune, a long one for two slots, one with a built-in song's notes, one that is no MIDI
+//   file); sent; a tune sent again replaces itself; BUSY in a song; the slots filled with Send all until one finds no
+//   room; one removed
+//   the list (D22): a song moved, dragged, taken out, put back, swapped for a file, all of them; as it came again; kept
+//   when the FM-1 is switched off and on
+//   an install that stops, the FM-1 unplugged and back on a port the browser's old list lacks: Connect works, no reload
+//   the safe start (remove them all); an older VaveHero (no answer, or an older link); another firmware
 //   and a site made for a release without them (OLD_SITE_DIR, e.g. 0.5): no song library shown, nothing broken
 //   node tests/kf/own_page.mjs SITE_DIR KL_SERVE OUT_PREFIX [OLD_SITE_DIR]
 import { createRequire } from 'node:module';
@@ -47,7 +51,7 @@ const files = {
   'first-light.mid': readFileSync(join(ROOT, 'songs', SONG_FILES[0])),     // (FIRST LIGHT, a built-in song)
   'notes.mid': Buffer.from('these are not the notes you are looking for'),
 };
-for (let k = 1; k <= 6; k++) files[`tune-${k}.mid`] = tune(`Tune ${k}`, k);
+for (let k = 1; k <= 16; k++) files[`tune-${k}.mid`] = tune(`Tune ${k}`, k);
 const asFile = (name) => ({ name, mimeType: 'audio/midi', buffer: Buffer.from(files[name]) });
 
 const browser = await chromium.launch();
@@ -59,29 +63,47 @@ await page.addInitScript(() => {
   // a Web MIDI with one FM-1 on it: the update protocol's handshake answered with window.FM1_ID, VaveHero's frames
   // passed to kl_serve
   const pack7 = (d) => { const o = []; let acc = 0, nb = 0; for (const b of d) { acc |= b << nb; nb += 8; while (nb >= 7) { o.push(acc & 0x7F); acc >>>= 7; nb -= 7; } } if (nb) o.push(acc & 0x7F); return o; };
-  const input = { id: 'in', name: 'FM-1', state: 'connected', connection: 'open', onmidimessage: null, open: async () => {} };
-  const deliver = (bytes) => setTimeout(() => input.onmidimessage && input.onmidimessage({ data: Uint8Array.from(bytes) }), 3);
-  const output = {
-    id: 'out', name: 'FM-1', state: 'connected', connection: 'open', open: async () => {},
-    send(data) {
-      const a = Array.from(data), hex = a.map((x) => x.toString(16).padStart(2, '0')).join(' ');
-      window.FM1_SENT = (window.FM1_SENT || 0) + 1;
-      if (hex === 'f0 00 32 45 00 00 00 40 7f f7') {
-        const d = new Array(34).fill(0); d[1] = 0x59; d[2] = 0x11;
-        [...(window.FM1_ID || 'FM-1_950')].forEach((c, i) => { d[6 + i] = c.charCodeAt(0); });
-        deliver([0xF0, ...pack7(d), 0xF7]);
-      } else if (a[1] === 0x7D) {
-        window.fm1Frame(hex).then((l) => { if (l.length > 2) deliver(l.slice(2).split(' ').map((h) => parseInt(h, 16))); });
-      }
-    },
+  // the ports there are now; an access keeps the ones there were when it was asked for (the worst a browser does)
+  let ports, accesses = [];
+  const plug = () => {
+    const input = { id: 'in', name: 'FM-1', state: 'connected', connection: 'open', onmidimessage: null, open: async () => {} };
+    const deliver = (bytes) => setTimeout(() => input.onmidimessage && input.onmidimessage({ data: Uint8Array.from(bytes) }), 3);
+    const output = {
+      id: 'out', name: 'FM-1', state: 'connected', connection: 'open', open: async () => {},
+      send(data) {
+        const a = Array.from(data), hex = a.map((x) => x.toString(16).padStart(2, '0')).join(' ');
+        if (hex === 'f0 00 32 45 00 00 00 40 7f f7') {
+          const d = new Array(34).fill(0); d[1] = 0x59; d[2] = 0x11;
+          [...(window.FM1_ID || 'FM-1_950')].forEach((c, i) => { d[6 + i] = c.charCodeAt(0); });
+          deliver([0xF0, ...pack7(d), 0xF7]);
+        } else if (hex === 'f0 22 24 35 7f f7') window.fm1Unplug();       // an install: the cable comes out
+        else if (a[1] === 0x7D) {
+          window.fm1Frame(hex).then((l) => { if (l.length > 2) deliver(l.slice(2).split(' ').map((h) => parseInt(h, 16))); });
+        }
+      },
+    };
+    ports = [input, output];
   };
-  const access = { inputs: new Map([['in', input]]), outputs: new Map([['out', output]]), onstatechange: null };
-  Object.defineProperty(Navigator.prototype, 'requestMIDIAccess', { configurable: true, value: async () => access });
+  window.fm1Unplug = () => { for (const p of ports) p.state = p.connection = 'disconnected'; for (const a of accesses) if (a.onstatechange) a.onstatechange({}); };
+  window.fm1Plug = plug;
+  plug();
+  Object.defineProperty(Navigator.prototype, 'requestMIDIAccess', { configurable: true, value: async () => {
+    const a = { inputs: new Map([['in', ports[0]]]), outputs: new Map([['out', ports[1]]]), onstatechange: null };
+    accesses.push(a);
+    return a;
+  } });
 });
 
 const status = () => page.locator('#ownStatus').textContent();
-const slots = () => page.$$eval('#ownSlots li', (ls) => ls.map((l) => l.innerText.replace(/\s+/g, ' ').trim()));
-const card = (title) => page.locator('.song', { hasText: title });
+const rows = (ul) => page.$$eval(`${ul} li`, (ls) => ls.map((l) => [...l.querySelectorAll('.n, .t, .m')].map((x) => x.textContent).filter(Boolean).join(' ')));
+const slots = () => rows('#ownSlots');
+const titles = async () => (await page.$$eval('#ownSlots li .t', (ls) => ls.map((l) => l.textContent))).join();
+const free = () => page.locator('#ownFree').textContent();
+const row = (title) => page.locator('#ownSlots li', { hasText: title });
+const press = (title, name) => row(title).getByRole('button', { name }).click();
+const saved = async (what) => { await until(async () => (await status()) === 'Saving…', `${what}: saving`, 2000); return until(async () => (await status()) === 'Saved on the FM-1.', what); };
+const fm1List = async () => (await fm1Line('list')).replace(/^list ?/, '').split(' ').filter(Boolean).map(Number);   // (the songs' numbers, as SELECT goes)
+const card = (title) => page.locator('.song').filter({ has: page.locator('.title, .file').getByText(title, { exact: true }) });
 const cardMsg = (title) => card(title).locator('.msg').textContent();
 const until = async (fn, what, ms = 15000) => {
   const end = Date.now() + ms;
@@ -91,79 +113,156 @@ const shot = (name) => page.screenshot({ path: `${out}-${name}.png`, fullPage: f
 const send = async (title) => { await card(title).getByRole('button', { name: /^Send/ }).click(); await until(async () => !(await page.evaluate(() => document.querySelector('.song progress')))
   && !/Sending|Saving/.test(await cardMsg(title)), `${title} sent`); return cardMsg(title); };
 
+const BUILT = SONG_FILES.map((f) => f.replace(/\.mid$/, '').replace(/-/g, ' ').toUpperCase()), N = BUILT.length;
+const connect = async (what, want = 'Connected.', ms = 15000) => {
+  await until(async () => !(await page.locator('#ownGo').isDisabled()), 'Connect on');
+  await page.locator('#ownGo').click();
+  return until(async () => (await status()) === want && !(await page.locator('#ownGo').isDisabled()), what, ms);
+};
 await page.goto(url);
 await page.locator('#own').scrollIntoViewIfNeeded();
 check(await until(async () => !(await page.locator('#ownGo').isDisabled()), 'Connect'), 'the page: Connect is there');
-await page.locator('#ownGo').click();
-check(await until(async () => (await status()) === 'Connected.', 'connected'), `connect: "${await status()}"`);
-check((await slots()).join() === 'None yet: pick a MIDI file below.' && /8 of 8 slots free/.test(await page.locator('#ownFree').textContent()),
-      'the FM-1: none of your songs yet, 8 slots free');
+check(await connect('connected'), `connect: "${await status()}"`);
+let s = await slots();
+check((await titles()) === BUILT.join() && s[0] === '01 FIRST LIGHT EASY · built in' && s[N - 1] === `${N} YOZORA SPARK EXP · built in` &&
+      /^18 of 18 slots free/.test(await free()) && await page.locator('#ownReset').isHidden() && await page.locator('#ownOffBox').isHidden(),
+      `the whole list: the ${N} built-in songs in the FM-1's order, 18 slots free`);
+await shot('list');
 
 await page.locator('#ownFile').setInputFiles(['my-first-tune.mid', 'long-night-drive.mid', 'first-light.mid', 'notes.mid'].map(asFile));
 await until(async () => (await page.locator('.song').count()) === 4, 'four cards');
-check(/It is one of the built-in songs/.test(await cardMsg('first-light.mid')), 'a built-in song: the page says so, no Send');
-check((await card('first-light.mid').getByRole('button', { name: /^Send/ }).count()) === 0, 'a built-in song: nothing to send');
+check(/The same notes to play as the built-in FIRST LIGHT\./.test(await cardMsg('first-light.mid')), 'a built-in song\'s notes: the page says so');
+check((await card('first-light.mid').getByRole('button', { name: /^Send/ }).count()) === 1, 'and it can be sent all the same');
+await card('first-light.mid').getByRole('button', { name: 'Close' }).click();
 check(/Could not read it: This is not a MIDI file/.test(await cardMsg('notes.mid')), 'no MIDI file: the import\'s own words');
 check(/120 BPM · 0:2\d · 32 notes to play · 1\.2 KB, 1 slot/.test(await card('MY FIRST TUNE').locator('.facts2').textContent()), 'the tune: its facts');
 await shot('picked');
 
 let m = await send('MY FIRST TUNE');
-check(/Saved: number 09/.test(m), `the tune sent: "${m}"`);
+check(m === `Saved: number ${N + 1} in the song list on the FM-1.`, `the tune sent: "${m}"`);
 m = await send('LONG NIGHT DRIV');
-check(/Saved: number 10/.test(m), `the long one sent: "${m}"`);
-let s = await slots();
-check(s.length === 2 && /^09 MY FIRST TUNE MED · 1 slot/.test(s[0]) && /^10 LONG NIGHT DRIV EXP · 2 slots/.test(s[1]) &&
-      /5 of 8 slots free/.test(await page.locator('#ownFree').textContent()), `on the FM-1: ${JSON.stringify(s)}`);
+check(new RegExp(`Saved: number ${N + 2}`).test(m), `the long one sent: "${m}"`);
+s = await slots();
+check(s.length === N + 2 && s[N] === `${N + 1} MY FIRST TUNE MED · yours, 1 slot` && s[N + 1] === `${N + 2} LONG NIGHT DRIV EXP · yours, 2 slots` &&
+      /^15 of 18/.test(await free()) && await page.locator('#ownReset').isHidden(), `on the FM-1: ${JSON.stringify(s.slice(N))}`);
 await shot('sent');
+
+// ---- the list (D22)
+const T = N, LONG = N + 1, B = [...Array(N).keys()], PIXEL = BUILT.indexOf('PIXEL PARADE'), COMET = BUILT.indexOf('COMET RALLY');   // the FM-1's numbers: the tune in slot 0, the long one in slot 1
+const same = async (want, what) => { const l = await fm1List(); check(l.join() === want.join(), `${what} (${l.join(' ')})`); };
+for (let k = 0; k < N; k++) await press('MY FIRST TUNE', /^Move MY FIRST TUNE up$/);
+check(await saved('moved') && (await slots())[0].startsWith('01 MY FIRST TUNE'), 'the tune moved up to the top, press by press');
+await same([T, ...B, LONG], 'the FM-1: the tune first');
+check(await page.locator('#ownReset').isVisible(), 'the list is changed: the way back to the original is there');
+await press('MY FIRST TUNE', /down$/); await saved('down');
+await same([0, T, ...B.slice(1), LONG], 'one down');
+await page.setViewportSize({ width: 860, height: 1500 });         // (the whole list in view: nothing scrolls under the drag)
+await page.locator('#ownStatus').scrollIntoViewIfNeeded();
+await row('LONG NIGHT DRIV').dragTo(row(BUILT[1])); await saved('dragged up');
+await same([0, T, LONG, ...B.slice(1)], `the long one dragged up onto ${BUILT[1]}: before it`);
+await row('FIRST LIGHT').dragTo(row('LONG NIGHT DRIV')); await saved('dragged down');
+await same([T, LONG, ...B], 'FIRST LIGHT dragged down onto the long one: after it');
+await page.setViewportSize({ width: 860, height: 1000 });
+await press('PIXEL PARADE', /^Remove/); await press('FIRST LIGHT', /^Remove/); await saved('taken out');
+check((await rows('#ownOff')).join() === 'FIRST LIGHT EASY · built in,PIXEL PARADE EASY · built in' && !/FIRST LIGHT|PIXEL/.test(await titles()), 'two built-in songs taken out: listed below, to put back');
+await same([T, LONG, ...B.filter((k) => k !== 0 && k !== PIXEL)], 'the FM-1: without them');
+await page.locator('#ownOff li', { hasText: 'PIXEL PARADE' }).getByRole('button', { name: /^Put/ }).click(); await saved('put back');
+await same([T, LONG, ...B.filter((k) => k !== 0)], 'PIXEL PARADE put back: after BUBBLE HOP, where it was');
+await shot('changed');
+
+// Swap: a file takes a song's place: a built-in one is taken out, one of your own goes
+const swap = async (title, file) => {
+  const pickIt = page.waitForEvent('filechooser');
+  await press(title, /^Swap/);
+  await (await pickIt).setFiles(asFile(file));
+  return until(async () => /in place of|Not saved|No room|number/.test(await card(file).locator('.msg').textContent()) && !(await page.locator('#ownGo').isDisabled()), `${title} swapped`);
+};
+await swap('COMET RALLY', 'tune-1.mid');
+check(new RegExp(`^Saved: number ${String(COMET + 2).padStart(2, '0')} .*, in place of COMET RALLY\\.$`).test(await cardMsg('tune-1.mid')), `COMET RALLY swapped: "${await cardMsg('tune-1.mid')}"`);
+await same([T, LONG, ...B.slice(1, COMET), N + 3, ...B.slice(COMET + 1)], 'the FM-1: TUNE 1 in its place');
+await swap('MY FIRST TUNE', 'tune-2.mid');
+check(/^Saved: number 01 .*, in place of MY FIRST TUNE\.$/.test(await cardMsg('tune-2.mid')), `your own swapped: "${await cardMsg('tune-2.mid')}"`);
+await same([N, LONG, ...B.slice(1, COMET), N + 3, ...B.slice(COMET + 1)], 'the FM-1: TUNE 2 in its slot and its place');
+check(/^14 of 18/.test(await free()), 'no slot lost by it');
+m = await send('MY FIRST TUNE');
+await same([N, LONG, ...B.slice(1, COMET), N + 3, ...B.slice(COMET + 1), N + 4], 'the tune sent again: a new song, last');
+
+await fm1Line('busy 1');
+await press('NEON CARRIER', /^Remove/);
+check(await until(async () => /Not saved: the FM-1 is in a song/.test(await status()), 'busy') && /NEON CARRIER/.test(await titles()), 'in a song: the change is not saved, and the page shows the list as it is');
+await fm1Line('busy 0');
+
+for (const t of BUILT.filter((x) => x !== 'FIRST LIGHT' && x !== 'COMET RALLY')) await press(t, /^Remove/);
+await saved('all out');
+await same([N, LONG, N + 3, N + 4], 'every built-in song taken out: only yours on the FM-1');
+check((await rows('#ownOff')).length === N, `the ${N} of them below, to put back`);
+await shot('mine');
+await fm1Line('safe 0');                         // (switched off and on)
+check(await connect('refreshed'), 'switched off and on, Refresh');
+check((await slots()).map((x) => x.slice(0, 2)).join() === '01,02,03,04' && /^TUNE 2,LONG NIGHT DRIV,TUNE 1,MY FIRST TUNE$/.test(await titles()), 'the same list after it');
+
 await page.setViewportSize({ width: 390, height: 844 });           // a phone: no sideways scrolling
 check(await page.evaluate(() => document.documentElement.scrollWidth <= 390), 'a phone\'s width: nothing wider than the screen');
 await page.locator('#ownList').scrollIntoViewIfNeeded();
 await shot('phone');
 await page.setViewportSize({ width: 860, height: 1000 });
 
+// ---- the slots: a song again in its own place, then filled
 m = await send('MY FIRST TUNE');
-s = await slots();
-check(/Saved: number 09/.test(m) && s.length === 2 && /5 of 8/.test(await page.locator('#ownFree').textContent()), 'the tune sent again: in its own place, nothing else moved');
-
+check(/Saved: number 04/.test(m) && (await slots()).length === 4 && /^13 of 18/.test(await free()), 'the tune sent again: in its own place, nothing else moved');
 await fm1Line('busy 1');
 m = await send('MY FIRST TUNE');
 check(/Not saved: the FM-1 is in a song/.test(m), `in a song: "${m}"`);
 await fm1Line('busy 0');
-
-await page.locator('#ownFile').setInputFiles([1, 2, 3, 4, 5, 6].map((k) => asFile(`tune-${k}.mid`)));
-for (let k = 1; k <= 5; k++) { m = await send(`TUNE ${k}`); check(/Saved: number/.test(m), `TUNE ${k}: "${m}"`); }
-check(/0 of 8 slots free/.test(await page.locator('#ownFree').textContent()), 'the slots full');
-m = await send('TUNE 6');
-check(/No room: remove a song first/.test(m), `one more: "${m}"`);
-await page.locator('#ownSlots li', { hasText: 'LONG NIGHT DRIV' }).getByRole('button', { name: 'Remove' }).click();
+await page.locator('#ownFile').setInputFiles([...Array(14).keys()].map((k) => asFile(`tune-${k + 3}.mid`)));
+await until(async () => (await page.locator('#ownAll').textContent()) === 'Send all 14', 'Send all');
+await page.locator('#ownAll').click();
+check(await until(async () => /No room: remove one of your own/.test(await cardMsg('tune-16.mid')) && !(await page.locator('#ownGo').isDisabled()), 'full', 60000),
+      `Send all: 13 more fill the FM-1, the last finds no room: "${await cardMsg('tune-16.mid')}"`);
+check(/^0 of 18/.test(await free()) && (await slots()).length === 17, 'the slots full: 17 songs of your own, one of them in two slots');
+await press('LONG NIGHT DRIV', /^Remove/);
 check(await until(async () => /Removed LONG NIGHT DRIV/.test(await status()), 'removed'), `removed: "${await status()}"`);
-check(/2 of 8 slots free/.test(await page.locator('#ownFree').textContent()), 'two slots free again');
-m = await send('TUNE 6');
-check(/Saved: number/.test(m), `TUNE 6 then: "${m}"`);
+check(/^2 of 18/.test(await free()), 'two slots free again');
+m = await send('TUNE 16');
+check(/Saved: number 17/.test(m), `TUNE 16 then: "${m}"`);
 m = await send('LONG NIGHT DRIV');
 check(/No room: this song needs two slots side by side/.test(m), `the long one, one slot free: "${m}"`);
 await page.locator('#ownStatus').scrollIntoViewIfNeeded();
 await shot('full');
+await page.locator('#ownReset').click();
+check(await until(async () => (await status()) === 'The original list is back.', 'reset') && (await titles()).startsWith(BUILT.join()) && (await slots()).length === N + 17 &&
+      await page.locator('#ownReset').isHidden(), 'back to the original list: every built-in song in its place, yours after them');
+
+// ---- Connect without loading the page again: after an install that stopped, and with the FM-1 on new ports
+await page.locator('#ack').check();
+await page.locator('#go').click();
+check(await until(async () => /connection was lost/.test(await page.locator('#status').textContent()), 'the install stopped'), `an install, the cable pulled: "${await page.locator('#status').textContent()}"`);
+check(await until(async () => !(await page.locator('#ownGo').isDisabled()), 'Connect on again', 3000), 'Connect can be pressed again after it');
+await page.evaluate(() => window.fm1Plug());
+check(await connect('connected again') && (await slots()).length === N + 17, `plugged in again, Connect: "${await status()}"`);
+await page.evaluate(() => window.fm1Unplug());
+check(await until(async () => /was unplugged/.test(await status()), 'gone') && await page.locator('#ownList').isHidden(), `unplugged: "${await status()}"`);
+await page.evaluate(() => window.fm1Plug());
+check(await connect('connected once more'), `and back: "${await status()}"`);
 
 // the safe start: the FM-1 crashed as it started, the songs are left alone; the page offers to remove them all
+await press('CHROME HORIZON', /^Remove/); await saved('one out');
 await fm1Line('safe 1');
-await page.locator('#ownGo').click();
-check(await until(async () => await page.locator('#ownSafe').isVisible(), 'safe'), 'the safe start: the page says so');
-check(await page.locator('#ownList').isHidden() && /without your songs/.test(await status()), 'the safe start: no list, and the status says why');
+await connect('safe', 'Connected, but the FM-1 started without your songs.');
+check(await page.locator('#ownSafe').isVisible(), 'the safe start: the page says so');
+check(await page.locator('#ownList').isHidden(), 'the safe start: no list, and the status says why');
 await shot('safe');
 await page.locator('#ownWipe').click();
 check(await until(async () => /Your songs are removed/.test(await status()), 'wiped'), `remove them all: "${await status()}"`);
 await fm1Line('safe 0');
-await page.locator('#ownGo').click();
-await until(async () => (await status()) === 'Connected.' && (await slots()).length === 1, 'refreshed');
-check((await slots()).join() === 'None yet: pick a MIDI file below.' && /8 of 8/.test(await page.locator('#ownFree').textContent()),
-      'switched off and on: none left');
+await connect('refreshed');
+check((await titles()) === BUILT.join() && /^18 of 18/.test(await free()), 'switched off and on: the built-in songs, as they came, and none of yours');
 
 // an older VaveHero (no song link) and another firmware
 await fm1Line('mute 1');
 await page.reload();
 await page.locator('#ownGo').click();
-check(await until(async () => /cannot take songs yet/.test(await status()), 'old', 12000), `an older VaveHero: "${await status()}"`);
+check(await until(async () => /too old for this page/.test(await status()), 'old', 12000), `an older VaveHero: "${await status()}"`);
 await fm1Line('mute 0');
 await page.evaluate(() => { window.FM1_ID = 'FM-1_956'; });   // a release of VaveHero, not the page's own build
 await page.locator('#ownGo').click();

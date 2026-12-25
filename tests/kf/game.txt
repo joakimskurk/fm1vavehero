@@ -7,7 +7,7 @@
 6000 shot
 6200 btn 12
 6600 btn 12
-7000 enc 0 5
+7000 enc 0 7
 7400 shot
 7600 btn 12
 10543 shot

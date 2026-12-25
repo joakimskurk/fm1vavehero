@@ -248,11 +248,11 @@ return { parseMidi, importSong, buildChart, PATCHSET };
 })();
 const PARTS = ['PLAY', 'BASS', 'PAD', 'ARP', 'LEAD', 'KEYS', 'DRUMS'];
 const PART_COUNT = [5, 4, 4, 4, 4, 4, 4];         // (firmware/gen/kf_tables.h KF_PART_COUNT; the drums: KF_NKIT)
-const VHS = { magic: 0x31534856, head: 64, max: 32752, slot: 16384, slotHead: 12, nown: 8, chunk: 512,
+const VHS = { magic: 0x31534856, head: 64, max: 32752, slot: 16384, slotHead: 12, chunk: 512,
                      maxChart: 1024, maxOct: 48, maxPhrase: 64, maxSolo: 16 };
 const CHECK_TEXT = ['', 'its size', 'its header', 'its title', 'its tempo', 'its length', 'its key, octave or level',
   'too many notes, octave shifts, phrases or solos', 'a note of the play track', 'a note of the band', 'an octave shift',
-  'an OP phrase', 'a FREE SOLO', 'its identity', 'it is one of the built-in songs'];
+  'an OP phrase', 'a FREE SOLO', 'its identity'];
 
 const T96 = (b, what) => {
   const v = Math.round(b * 96);
@@ -305,7 +305,7 @@ function packSong(t) {
   return b;
 }
 
-function checkSong(b, builtinHashes = []) {
+function checkSong(b) {
   const n = b.length, v = new DataView(b.buffer, b.byteOffset, b.byteLength), u16 = o => v.getUint16(o, true), i8 = o => v.getInt8(o);
   if (n < VHS.head || n > VHS.max || n % 4) return 1;
   if (v.getUint32(0, true) !== VHS.magic || b[4] !== 1 || b[5] !== VHS.head || u16(6) !== n) return 2;
@@ -347,7 +347,6 @@ function checkSong(b, builtinHashes = []) {
   }
   for (let i = 0; i < np; i++, p += 4) if (u16(p) > u16(p + 2)) return 11;
   for (let i = 0; i < ns; i++, p += 4) if (u16(p) >= u16(p + 2)) return 12;
-  if (builtinHashes.includes(u16(40))) return 14;
   return 0;
 }
 
@@ -359,7 +358,8 @@ function crc32(b) {
   return (c ^ 0xFFFFFFFF) >>> 0;
 }
 
-const LINK = { HELLO: 1, BEGIN: 2, DATA: 3, COMMIT: 4, DELETE: 5 };
+const LINK = { HELLO: 1, BEGIN: 2, DATA: 3, COMMIT: 4, DELETE: 5, SONGS: 6, LIST: 7 };
+const LINK_VERSION = 2, LIST_RESET = 255;                   // (kf_lib.h KL_VERSION; LIST: as it came)
 const STATUS_TEXT = ['OK', 'the FM-1 is in a song: go back to the song list', 'it did not understand',
   'the song is too big', 'out of order', 'the song arrived damaged', 'the FM-1 found something wrong in the song',
   'the flash would not keep it', 'no room there without deleting another song',
@@ -387,24 +387,32 @@ function linkParse(f) {
   return { cmd: f[4] & 0x3F, seq: d[0], status: d[1], bytes: d.slice(2, -1) };
 }
 function parseHello(x) {
-  const r = { version: x[0], nslot: x[1], max: x[2] | x[3] << 8, chunk: x[4] | x[5] << 8, slot: x[6] | x[7] << 8, safe: !!(x[8] & 1),
-              builtin: [], slots: [] };
-  let o = 10;
-  for (let i = 0; i < x[9]; i++, o += 2) r.builtin.push(x[o] | x[o + 1] << 8);
-  for (let i = 0; i < r.nslot; i++, o += 22) {
-    r.slots.push({ used: x[o], hash: x[o + 1] | x[o + 2] << 8, level: x[o + 3], len: x[o + 4] | x[o + 5] << 8,
+  return { version: x[0], nslot: x[1], max: x[2] | x[3] << 8, chunk: x[4] | x[5] << 8, slot: x[6] | x[7] << 8,
+           safe: !!(x[8] & 1), own: !!(x[8] & 2), nbuiltin: x[9] };
+}
+function parseSongs(x) {
+  const r = { total: x[0], from: x[1], songs: [] };
+  for (let o = 2; o + 22 <= x.length; o += 22) {
+    r.songs.push({ used: x[o], hash: x[o + 1] | x[o + 2] << 8, level: x[o + 3], len: x[o + 4] | x[o + 5] << 8,
                    title: String.fromCharCode(...x.slice(o + 6, o + 22)).replace(/\0.*$/s, '') });
   }
   return r;
 }
+function parseList(x) {
+  const r = [];
+  for (let i = 0; i < x[0]; i++) r.push({ hash: (x[1 + 2 * i] | x[2 + 2 * i] << 8) & 0x3FFF, own: !!(x[2 + 2 * i] & 0x40), off: !!(x[2 + 2 * i] & 0x80) });
+  return r;
+}
+const listBytes = (keys) => [keys.length, ...keys.flatMap(k => { const v = k.hash | (k.own ? 0x4000 : 0) | (k.off ? 0x8000 : 0); return [v & 255, v >> 8]; })];
 // a .mid (its bytes) as the FM-1 would take it: what the import said, the song, and the check (0: fine)
-function makeSong(bytes, fileName, builtinHashes) {
+function makeSong(bytes, fileName) {
   const { song, report } = VH_IMPORT.importSong(VH_IMPORT.parseMidi(bytes), fileName);
   const chart = VH_IMPORT.buildChart(song).notes;
   const tables = songTables(song, chart, fileName);
   const data = packSong(tables);
   return { song, report, data, title: fm1Title(tables.title), hash: tables.hash, level: tables.level,
-           notes: tables.chart.length, band: tables.band.length, check: checkSong(data, builtinHashes || []) };
+           notes: tables.chart.length, band: tables.band.length, check: checkSong(data) };
 }
-return { VHS, CHECK_TEXT, STATUS_TEXT, LINK, makeSong, checkSong, packSong, fm1Title, span, crc32, linkFrame, linkParse, parseHello };
+return { VHS, CHECK_TEXT, STATUS_TEXT, LINK, makeSong, checkSong, packSong, fm1Title, span, crc32, linkFrame, linkParse, LINK_VERSION, LIST_RESET,
+         parseHello, parseSongs, parseList, listBytes };
 })();

@@ -16,7 +16,7 @@ show what is coming, and a synthwave band plays along.
 
 > **A beta.** It has been played on a real FM-1, and it is tested in CI and in an FM-1 emulator, but it is still
 > new: install it at your own risk. Its eight songs are generated demo songs, made to try the game out; real songs are
-> welcome. The next version has twelve, with more EASY and MED songs ([D21](docs/DECISIONS.md)); they can be played
+> welcome. The next version has fourteen, with more EASY and MED songs ([D21](docs/DECISIONS.md)); they can be played
 > in the browser version already. **Testers wanted:** have an FM-1? Tell us how it went in
 > an [issue](https://github.com/joakimskurk/fm1vavehero/issues).
 
@@ -75,8 +75,8 @@ A song is an ordinary MIDI file: channel 1 is the part you play, and the other c
 the browser version to get a report and play it right away. How to make one: [docs/songs.md](docs/songs.md). The
 built-in songs in [songs/](songs/) work as templates.
 
-Putting your own songs on the FM-1 from the install page is planned for the next version ([D20](docs/DECISIONS.md)).
-It is not released yet.
+In the next version the FM-1's song list is yours: connect it to the install page, swap any song for your own, the
+built-in ones too, take songs out and change the order ([D20, D22](docs/DECISIONS.md)). It is not released yet.
 
 Made one you like? Send it in, in an [issue](https://github.com/joakimskurk/fm1vavehero/issues) or a pull request to
 `songs/`, and it may become one of the built-in songs. Only songs of your own, not covers, and say that it may be

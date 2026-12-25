@@ -3,7 +3,7 @@
 # sound and light, nothing is judged
 300 btn 12
 600 btn 11
-800 enc 0 3
+800 enc 0 4
 1100 btn 12
 11348 shot
 57498 shot

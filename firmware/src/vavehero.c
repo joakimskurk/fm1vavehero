@@ -6,8 +6,8 @@
  *
  *   splash     PLAY: the songs. FX: the DEMO (ENGINE TOUR from bar 41 on autoplay: the engine's worst case,
  *              which fm1-emu times in CI); HOME or PLAY ends it
- *   songs      SELECT the song (the built-in ones, then your own (D20, kf_lib.h: sent from the installer's page,
- *              their numbers violet), the last row MIDI MODE; each song has its one level, D12), KNOB 2 the voice (TONE:
+ *   songs      SELECT the song (the built-in ones and your own (D20, kf_lib.h: sent from the installer's page,
+ *              their numbers violet), in your own order (D22: the page changes the list), the last row MIDI MODE; each song has its one level, D12), KNOB 2 the voice (TONE:
  *              SONG or one of five), KNOB 3 the speed (50-100 %), KNOB 4 MIX, ALGORITHM GRIT (D7, everywhere but
  *              in a song, as MIX); PLAY starts, GLO
  *              turns SPREAD on and off (D2), SEQ AUTO (the song plays itself, its result is not kept), HOME back
@@ -26,6 +26,9 @@
  * What platform.c offers: docs/API.md. The chip's rules: docs/RULES.md. */
 #define APP_NAME "VAVEHERO"                      /* the rescue and the crash screen say this */
 #define STORE_MAGIC 0x4F524856u                 /* "VHRO": VaveHero's settings and blobs, never another fork's */
+#if !BOARD_SMK37
+#define NSLOT 18u                               /* your own songs' slots (store.h): 288 KB, all of FL_DATA they fit in (D22) */
+#endif
 #define CV_MAX (240u * 240u)                    /* the whole screen in one canvas (113 KB of the pool) */
 static void app_idle(void);
 #define LCD_IDLE app_idle                       /* while the screen's DMA runs: keys and MIDI in (platform.c) */
@@ -141,9 +144,9 @@ static uint32_t scr, paused, paused_at, dirty_set, t_set, redraw = 1, demo, auto
 static char toast_s[24];
 static uint32_t toast_ms;
 static void toast(const char *s) { kput(toast_s, s); toast_ms = fm1_ms | 1u; redraw = 1; }
-/* ---- your own songs (D20, kf_lib.h): in the slots of flash, after the built-in ones in the list */
+/* ---- the song list (D22, kf_lib.h): the built-in songs and your own (D20, in the slots of flash), in your order */
 _Static_assert(KL_SLOT == SLOT_SECT * 0x1000u && KL_SLOT_HEAD == 12u && KL_NOWN == NSLOT && KL_MAX <= 2u * KL_SLOT - KL_SLOT_HEAD &&
-               KF_NSONG + KL_NOWN <= NBEST, "the own songs: store.h's slots, a best for each song in the list");
+               KL_NALL <= NBEST && sizeof(kl_list_t) <= SECTOR_MAX, "the own songs: store.h's slots, a best for each song in the list");
 #ifdef DINGHY_HOST
 #define OWN_SAFE() (getenv("VH_SAFE") != 0)    /* (the host has no bootguard: VH_SAFE=1 plays a crash before) */
 #else
@@ -153,36 +156,43 @@ static int32_t kl_store_size(uint32_t slot) { return slot_size(slot); }
 static int kl_store_load(uint32_t slot, uint8_t *p, uint32_t n) { return slots_load(slot, KL_SPAN(n), p, n); }
 static int kl_store_save(uint32_t slot, const uint8_t *p, uint32_t n) { return slots_save(slot, KL_SPAN(n), p, n); }
 static int kl_store_clear(uint32_t slot) { return slot_clear(slot); }
+#define LIST_BLOB 0u                             /* the list's place in flash (store.h) */
+static int kl_list_load(kl_list_t *l) { return blob_load(LIST_BLOB, l, sizeof *l); }
+static int kl_list_save(const kl_list_t *l) { return blob_save(LIST_BLOB, l, sizeof *l); }
 static int kl_busy(void) { return scr == SCR_PLAY || scr == SCR_RESULTS; }   /* (the buffer is the song's) */
 static void kl_send(const uint8_t *p, uint32_t n) { app_sysex_send(p, n); }
-static kl_info_t list_info[KF_NSONG + KL_NOWN];  /* the song list: the built-in songs, then your own */
-static uint8_t list_slot[KL_NOWN];               /* your own song k (list place KF_NSONG + k): its slot */
+static kl_info_t list_info[KL_NALL];             /* the song list: the songs shown, in kl_order's order */
+static uint8_t list_song[KL_NALL];               /* their numbers: a built-in song's, or KF_NSONG + the slot of your own */
 static uint32_t list_n;
-static void list_build(void)
+static void list_build(void)                     /* SELECT stays on its song, if that is still there (or on MIDI MODE) */
 {
-    uint32_t i;
+    uint32_t i, on = set.sel < list_n ? list_info[set.sel].hash | (list_info[set.sel].own ? KL_OWN : 0u) : KL_NONE, midi = list_n && set.sel == list_n, at = KL_NONE;
     list_n = 0;
-    for (i = 0; i < KF_NSONG; i++) kl_info_of(&KF_SONG[i], &list_info[list_n++]);
-    for (i = 0; i < KL_NOWN; i++) {              /* (a title of 16 is 128 px: it ends before the medals at 181) */
-        if (kl_own[i].used != 1u) continue;
-        list_slot[list_n - KF_NSONG] = (uint8_t)i;
-        list_info[list_n++] = kl_own[i];
+    for (i = 0; i < kl_norder; i++) {            /* (a title of 16 is 128 px: it ends before the medals at 181) */
+        uint32_t k = kl_order[i];
+        if (k & KL_OFF) continue;
+        if (k < KF_NSONG) kl_info_of(&KF_SONG[k], &list_info[list_n]);
+        else list_info[list_n] = kl_own[k - KF_NSONG];
+        if (kl_key_at(k) == on) at = list_n;
+        list_song[list_n++] = (uint8_t)k;
     }
-    if (set.sel > list_n) set.sel = (uint8_t)list_n;
+    if (at != KL_NONE) set.sel = (uint8_t)at;
+    else if (midi || set.sel > list_n) set.sel = (uint8_t)list_n;
     redraw = 1;
 }
-static int in_list(uint32_t key)
+static int in_list(uint32_t key)                 /* a song there is, shown or not (one put back has its best) */
 {
     uint32_t i;
-    for (i = 0; i < list_n; i++) if (best_key(list_info[i].hash, list_info[i].level) == key) return 1;
+    for (i = 0; i < KF_NSONG; i++) if (best_key(KF_SONG[i].hash, KF_SONG[i].level) == key) return 1;
+    for (i = 0; i < KL_NOWN; i++) if (kl_own[i].used == 1u && best_key(kl_own[i].hash, kl_own[i].level) == key) return 1;
     return 0;
 }
 static void kl_event(uint32_t ev, uint32_t slot)
 {
-    static const char *const T[4] = {"RECEIVING SONG", "SONG SAVED", "SONG REMOVED", "SONG NOT SAVED"};
+    static const char *const T[KL_NEV] = {"RECEIVING SONG", "SONG SAVED", "SONG REMOVED", "SONG NOT SAVED", "LIST CHANGED"};
     (void)slot;
     if (ev != KL_EV_RECEIVING) list_build();
-    toast(T[ev & 3u]);
+    if (ev < KL_NEV) toast(T[ev]);
 }
 static void app_sysex(void)                      /* (platform_poll) a frame of ours: 7D 56 48; the others stay for the installer */
 {
@@ -317,13 +327,13 @@ static void voices_off(void)
 }
 static kf_song_t own_song;                       /* your own song being played: its arrays in kf_lib.h's buffer */
 static void list_build(void);
-static void song_start(uint32_t idx, uint32_t is_demo)   /* idx: the song's place in the list */
+static void song_start(uint32_t idx, uint32_t is_demo)   /* idx: the song's place in the list (the demo: a built-in song) */
 {
-    const kf_song_t *s = &KF_SONG[idx < KF_NSONG ? idx : 0u];
-    uint32_t k;
-    if (!is_demo && idx >= KF_NSONG) {           /* your own: read from flash and checked again (kf_lib.h) */
+    uint32_t k = is_demo ? idx : idx < list_n ? list_song[idx] : KL_NALL;
+    const kf_song_t *s = &KF_SONG[k < KF_NSONG ? k : 0u];
+    if (k >= KF_NSONG) {                         /* your own: read from flash and checked again (kf_lib.h) */
         kl_rx.on = 0;                            /* (the buffer is the song's now: a song coming in is dropped) */
-        if (idx >= list_n || kl_load(list_slot[idx - KF_NSONG], &own_song)) {
+        if (k >= KL_NALL || kl_load(k - KF_NSONG, &own_song)) {
             list_build();                        /* (gone or broken: out of the list) */
             toast("SONG UNREADABLE");
             scr = SCR_SONGS;
@@ -530,7 +540,7 @@ static void draw(void)
     if (scr == SCR_SPLASH) ks_splash(fm1_ms, VER);
     else if (scr == SCR_SONGS) {
         m.sel = set.sel; m.speed = set.speed; m.spread = set.spread; m.tone = set.tone; m.mm_mode = 0; m.ms = fm1_ms;
-        m.n = list_n; m.nbuilt = KF_NSONG; m.info = list_info;
+        m.n = list_n; m.info = list_info;
         for (i = 0; i < list_n; i++) m.best[i] = best_of(best_key(list_info[i].hash, list_info[i].level));
         ks_songs(&m, tone_name());
     } else if (scr == SCR_PLAY) {
@@ -582,7 +592,7 @@ static void app_main(void)
 {
     uint32_t last_draw = 0;
     if ((settings_load(&set, sizeof set) && settings_load_old()) || set.speed < 50u || set.speed > 100u || set.tone > 5u ||
-        set.mix > 100u || set.grit > 100u || set.sel > KF_NSONG + KL_NOWN)
+        set.mix > 100u || set.grit > 100u || set.sel > KL_NALL)
         set_defaults();
     if (set.zpb < 3u || set.zpb > 6u) set.zpb = 4u;   /* (a save from before D18 keeps everything else) */
     if (set.shift < -KG_SHIFT_MAX || set.shift > KG_SHIFT_MAX) set.shift = 0;
@@ -594,6 +604,7 @@ static void app_main(void)
     kf_set_mix(set.mix);
     kh_init();
     kl_safe = (uint8_t)OWN_SAFE();               /* (the last start crashed early: your own songs could be why) */
+    kl_list_init();
     kl_scan();
     list_build();
     if (kl_safe) toast("OWN SONGS OFF");

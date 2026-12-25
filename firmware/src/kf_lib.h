@@ -2,10 +2,12 @@
 /* Copyright (C) 2026 Joakim (joakimskurk) */
 /* Your own songs (D20). A .mid becomes a song on the computer (the installer's page, web/vhsong.js: the reference's
  * own import, as tools/mid2vavehero.mjs makes the built-in songs). The song is sent over USB SysEx and kept in a slot
- * of flash (store.h: eight of them, 16 KB each; a bigger song takes two side by side). Nothing here trusts what it reads. A song is checked in full
- * (kl_check) before it is saved, and again each time it is read from flash, before the game sees a byte of it. A song
+ * of flash (store.h: 18 of them, 16 KB each; a bigger song takes two side by side). Nothing here trusts what it reads.
+ * The song list is the player's (D22): its order, and which built-in songs are in it, set from the page and kept in
+ * flash (kl_list); the built-in songs themselves are the firmware's, so any of them can be put back. A song is checked
+ * in full (kl_check) before it is saved, and again each time it is read from flash, before the game sees a byte of it. A song
  * that fails is not shown. No hardware here: the app supplies the storage, the USB and when it is busy (kl_store_*,
- * kl_send, kl_busy, kl_event), and tests/kf/kf_lib_test.c supplies a fake.
+ * kl_list_load, kl_list_save, kl_send, kl_busy, kl_event), and tests/kf/kf_lib_test.c supplies a fake.
  *
  * A song (VHS1) is little-endian, with the arrays in the firmware's own layout (kf_songs.h), so it is played where it
  * lies:
@@ -21,9 +23,15 @@
  *   a status (KL_ST_*), its own bytes and the sum.
  *   HELLO   -                                 -> version, slots, KL_MAX lo hi, chunk lo hi, a slot's bytes lo hi
  *                                                (its header too), flags (1: kl_safe, the songs left alone: delete
- *                                                them), the built-in songs and their hashes, then each
- *                                                slot: used (0 free, 1 a song, 2 the song before's second half), hash
- *                                                lo hi, level, len lo hi, title[16]
+ *                                                them; 2: the list is the player's own), the built-in songs
+ *   SONGS   from                              -> how many there are (the built-in songs, then the slots), from, then up
+ *                                                to KL_PAGE of them: used (0 free, 1 a song, 2 the song before's
+ *                                                second half), hash lo hi, level, len lo hi (0: built in), title[16]
+ *   LIST    -                                 -> n, then every song's key lo hi, in the list's order (a key: its hash,
+ *                                                KL_OWN if it is your own, KL_OFF if it is not shown)
+ *   LIST    n, n keys lo hi                   -> (the list from now on, saved. A song it does not name comes last; a key
+ *                                                without a song is passed over)
+ *   LIST    255                               -> (the list as it came: the saved one gone)
  *   BEGIN   slot, len lo hi, crc32 (4, LE)    -> (a song for that slot follows: into a free slot or over the song
  *                                                there, never over another: KL_ST_ROOM, delete that one first)
  *   DATA    off lo hi, up to KL_CHUNK bytes   -> got lo hi   (in order; the last one sent again is fine)
@@ -36,7 +44,11 @@
 
 #define KL_MAGIC 0x31534856u                     /* "VHS1" */
 #define KL_HEAD 64u
+#if BOARD_SMK37
 #define KL_NOWN 8u                               /* the slots */
+#else
+#define KL_NOWN 18u                              /* the slots: 288 KB, the FM-1's whole FL_DATA (as many songs as are built in, and more) */
+#endif
 #define KL_SLOT 16384u                           /* a slot's bytes, with its header (store.h: SLOT_SECT sectors) */
 #define KL_SLOT_HEAD 12u                         /* (platform.c's area_save: magic, length, CRC) */
 #define KL_MAX 32752u                            /* a song's bytes at most: two slots' room, the header once */
@@ -47,7 +59,15 @@
 #define KL_ID0 0x7Du                             /* the frame's start: 7D (non-commercial) 'V' 'H' */
 #define KL_ID1 0x56u
 #define KL_ID2 0x48u
-#define KL_VERSION 1u
+#define KL_VERSION 2u                            /* the link's (2: SONGS and LIST, D22) */
+#define KL_VHS 1u                                /* a song's */
+#define KL_NLIST 64u                             /* the saved list's places: fixed, so a later version reads it */
+#define KL_OFF 0x8000u                           /* a key: not shown */
+#define KL_OWN 0x4000u                           /* a key: your own (it may have the notes, so the hash, of a built-in one) */
+#define KL_HASH 0x3FFFu
+#define KL_NALL (KF_NSONG + KL_NOWN)             /* the songs there can be: the built-in ones, then the slots */
+#define KL_PAGE 8u                               /* a SONGS answer's at most */
+_Static_assert(KL_NALL <= KL_NLIST, "kf_lib.h: the list holds every song");
 _Static_assert(sizeof(kf_cnote_t) == 8u && sizeof(kf_bev_t) == 8u && sizeof(kf_oct_t) == 4u && sizeof(kf_phrase_t) == 4u,
                "kf_lib.h: the song's arrays are used where they lie: the layout must be the file's");
 #if defined(__BYTE_ORDER__) && __BYTE_ORDER__ != __ORDER_LITTLE_ENDIAN__
@@ -55,19 +75,25 @@ _Static_assert(sizeof(kf_cnote_t) == 8u && sizeof(kf_bev_t) == 8u && sizeof(kf_o
 #endif
 
 enum { KL_OK, KL_E_SIZE, KL_E_HEAD, KL_E_TITLE, KL_E_TEMPO, KL_E_END, KL_E_KEY, KL_E_COUNT, KL_E_CHART, KL_E_BAND,
-       KL_E_OCT, KL_E_PHRASE, KL_E_SOLO, KL_E_HASH, KL_E_BUILTIN };
-enum { KL_HELLO = 1, KL_BEGIN, KL_DATA, KL_COMMIT, KL_DELETE };
+       KL_E_OCT, KL_E_PHRASE, KL_E_SOLO, KL_E_HASH };
+enum { KL_HELLO = 1, KL_BEGIN, KL_DATA, KL_COMMIT, KL_DELETE, KL_SONGS, KL_LIST };
 enum { KL_ST_OK, KL_ST_BUSY, KL_ST_BAD, KL_ST_BIG, KL_ST_ORDER, KL_ST_CRC, KL_ST_SONG, KL_ST_FLASH, KL_ST_ROOM, KL_ST_SAFE };
-enum { KL_EV_RECEIVING, KL_EV_SAVED, KL_EV_REMOVED, KL_EV_FAILED };
+enum { KL_EV_RECEIVING, KL_EV_SAVED, KL_EV_REMOVED, KL_EV_FAILED, KL_EV_LIST, KL_NEV };
+
+/* the player's list as saved (D22): n keys; n KL_NONE: none saved, the list as it came */
+typedef struct { uint16_t n, key[KL_NLIST]; } kl_list_t;
+#define KL_NONE 0xFFFFu
 
 /* the app's (vavehero.c; tests/kf/kf_lib_test.c a fake) */
 static int32_t kl_store_size(uint32_t slot);    /* the bytes saved from a slot on, -1 none */
 static int kl_store_load(uint32_t slot, uint8_t *p, uint32_t n);   /* 0: read (KL_SPAN(n) slots), its CRC right */
 static int kl_store_save(uint32_t slot, const uint8_t *p, uint32_t n);   /* into KL_SPAN(n) slots from slot on */
 static int kl_store_clear(uint32_t slot);       /* the slot's header gone: nothing saved there */
+static int kl_list_load(kl_list_t *l);           /* 0: read, its CRC right */
+static int kl_list_save(const kl_list_t *l);     /* 0: saved */
 static int kl_busy(void);                        /* 1: in a song (the buffer is the song's) */
 static void kl_send(const uint8_t *p, uint32_t n);   /* a frame, F0 .. F7 */
-static void kl_event(uint32_t ev, uint32_t slot);   /* for a toast; the list changed after SAVED and REMOVED */
+static void kl_event(uint32_t ev, uint32_t slot);   /* for a toast; the list changed after SAVED, REMOVED and LIST */
 
 /* the app's: 1 leaves your own songs alone (not read, not listed; only deleted), after a start that crashed early */
 static uint8_t kl_safe;
@@ -93,7 +119,7 @@ static uint32_t kl_check(const uint8_t *b, uint32_t n)
     int32_t o;
     const uint8_t *p;
     if (n < KL_HEAD || n > KL_MAX || n % 4u) return KL_E_SIZE;
-    if (kl_rd32(b) != KL_MAGIC || b[4] != KL_VERSION || b[5] != KL_HEAD || kl_rd16(b + 6) != n) return KL_E_HEAD;
+    if (kl_rd32(b) != KL_MAGIC || b[4] != KL_VHS || b[5] != KL_HEAD || kl_rd16(b + 6) != n) return KL_E_HEAD;
     for (i = 46; i < KL_HEAD; i++) if (b[i]) return KL_E_HEAD;
     if (b[8] < '!' || b[8] > '_') return KL_E_TITLE;   /* not empty, not a space first */
     for (i = 8, k = 0; i < 24u; i++) {
@@ -110,7 +136,7 @@ static uint32_t kl_check(const uint8_t *b, uint32_t n)
     no = b[37]; np = b[38]; ns = b[39]; nc = kl_rd16(b + 42); nb = kl_rd16(b + 44);
     if (nc < 1u || nc > KG_MAXN || no > KG_MAXO || np > KL_NPHRASE || ns > KL_NSOLO) return KL_E_COUNT;
     if (KL_HEAD + 8u * (nc + nb) + 4u * (no + np + ns) != n) return KL_E_SIZE;
-    if (kl_rd16(b + 40) > 0x3FFFu) return KL_E_HASH;
+    if (kl_rd16(b + 40) > KL_HASH) return KL_E_HASH;
     p = b + KL_HEAD;
     for (i = 0, last = 0; i < nc; i++, p += 8) {   /* the chart: in time order, a lane each, the phrase one of them */
         uint32_t t = kl_rd16(p), len = kl_rd16(p + 2), oc = (uint32_t)((int8_t)p[6] + 2);
@@ -135,7 +161,6 @@ static uint32_t kl_check(const uint8_t *b, uint32_t n)
     }
     for (i = 0; i < np; i++, p += 4) if (kl_rd16(p) > kl_rd16(p + 2)) return KL_E_PHRASE;
     for (i = 0; i < ns; i++, p += 4) if (kl_rd16(p) >= kl_rd16(p + 2)) return KL_E_SOLO;
-    for (i = 0; i < KF_NSONG; i++) if (KF_SONG[i].hash == kl_rd16(b + 40)) return KL_E_BUILTIN;   /* (last: all else is fine) */
     return KL_OK;
 }
 
@@ -161,6 +186,7 @@ typedef struct {
     uint16_t end, hash, len;
     int8_t transpose, lo, hi;                    /* the octave windows it goes through */
     uint8_t level, octs, chords, used;           /* used (kl_own): 1 a song, 2 the second half of the one before */
+    uint8_t own;                                 /* 1: your own, 0: built in */
 } kl_info_t;
 static void kl_info_of(const kf_song_t *s, kl_info_t *in)
 {
@@ -169,7 +195,7 @@ static void kl_info_of(const kf_song_t *s, kl_info_t *in)
     for (i = 0; i < 16u && s->title[i]; i++) in->title[i] = s->title[i];
     in->title[i] = 0;
     in->bpm_x100 = s->bpm_x100; in->end = s->end; in->hash = s->hash; in->transpose = s->transpose;
-    in->level = s->level; in->octs = (uint8_t)(s->noct != 0u); in->chords = 0; in->used = 1;
+    in->level = s->level; in->octs = (uint8_t)(s->noct != 0u); in->chords = 0; in->used = 1; in->own = 0;
     in->lo = in->hi = s->oct0;
     for (i = 0; i < s->noct; i++) { o += s->octs[i].dir; if (o < in->lo) in->lo = (int8_t)o; if (o > in->hi) in->hi = (int8_t)o; }
     for (i = 1; i < s->nchart; i++) if (s->chart[i].t == s->chart[i - 1u].t) in->chords = 1;
@@ -177,7 +203,55 @@ static void kl_info_of(const kf_song_t *s, kl_info_t *in)
 
 /* the slots as found: kl_own[i].used 1 if a song that checks starts in slot i */
 static kl_info_t kl_own[KL_NOWN];
-static void kl_scan(void)                        /* reads each song into the buffer: never while a song plays */
+
+/* ---- the list (D22): every song there is, in the player's order. kl_order: a song's number (the built-in ones, then
+ * KF_NSONG + its slot), with KL_OFF if it is not shown. From the saved keys, each the first song left with that key;
+ * a song they do not name (one just sent, a built-in one new in this version) comes after them. So whatever the saved
+ * list holds, each song is there once and nothing else is */
+static kl_list_t kl_list = {.n = KL_NONE};
+static uint16_t kl_order[KL_NALL];
+static uint32_t kl_norder;
+static uint32_t kl_key_at(uint32_t k)            /* song number k's key, KL_NONE: no song there */
+{
+    if (k < KF_NSONG) return KF_SONG[k].hash;
+    return kl_own[k - KF_NSONG].used == 1u ? kl_own[k - KF_NSONG].hash | KL_OWN : KL_NONE;
+}
+static void kl_order_build(void)
+{
+    uint8_t there[KL_NALL];
+    uint32_t i, k;
+    kl_norder = 0;
+    for (k = 0; k < KL_NALL; k++) there[k] = (uint8_t)(kl_key_at(k) != KL_NONE);
+    for (i = 0; kl_list.n != KL_NONE && i < kl_list.n && i < KL_NLIST; i++)
+        for (k = 0; k < KL_NALL; k++)
+            if (there[k] && kl_key_at(k) == (kl_list.key[i] & (KL_HASH | KL_OWN))) {
+                there[k] = 0;
+                kl_order[kl_norder++] = (uint16_t)(k | (kl_list.key[i] & KL_OFF));
+                break;
+            }
+    for (k = 0; k < KL_NALL; k++) if (there[k]) kl_order[kl_norder++] = (uint16_t)k;
+}
+static void kl_list_init(void)                   /* at the start, before kl_scan; the safe start leaves the saved list alone too */
+{
+    if (kl_safe || kl_list_load(&kl_list) || kl_list.n > KL_NLIST) kl_list.n = KL_NONE;
+}
+/* the list from the page: n keys, or KL_NONE (the list as it came); 0: saved (nothing is written if it is the same) */
+static uint32_t kl_list_set(uint32_t n, const uint8_t *keys)
+{
+    static kl_list_t was;
+    uint32_t i, same;
+    was = kl_list;
+    for (i = 0; i < KL_NLIST; i++) kl_list.key[i] = (uint16_t)(n != KL_NONE && i < n ? kl_rd16(keys + 2u * i) : 0u);
+    kl_list.n = (uint16_t)n;
+    same = !kl_safe && was.n == kl_list.n;       /* (the safe start did not read what is saved) */
+    for (i = 0; same && i < KL_NLIST; i++) same = was.key[i] == kl_list.key[i];
+    if (!same && kl_list_save(&kl_list)) { kl_list = was; return KL_ST_FLASH; }
+    kl_order_build();
+    return KL_ST_OK;
+}
+
+/* the slots read, and the list made of them; each song goes through the buffer: never while a song plays */
+static void kl_scan(void)
 {
     uint32_t i, k;
     for (i = 0; i < KL_NOWN; i++) kl_own[i].used = 0;
@@ -191,8 +265,10 @@ static void kl_scan(void)                        /* reads each song into the buf
         kl_song(kl_buf, &s, (const char *)kl_buf + 8);   /* (kl_info_of takes 16 bytes of the title at most) */
         kl_info_of(&s, &kl_own[i]);
         kl_own[i].len = (uint16_t)n;
+        kl_own[i].own = 1;
         for (k = 1; k < KL_SPAN((uint32_t)n); k++) kl_own[i + k].used = 2;
     }
+    kl_order_build();
 }
 /* an own song to play: read and checked again, and the one the list showed (its hash); 0: s is it */
 static int kl_load(uint32_t slot, kf_song_t *s)
@@ -201,7 +277,7 @@ static int kl_load(uint32_t slot, kf_song_t *s)
     if (slot >= KL_NOWN || kl_own[slot].used != 1u) return -1;
     n = kl_store_size(slot);
     if (n != (int32_t)kl_own[slot].len || kl_store_load(slot, kl_buf, (uint32_t)n) || kl_check(kl_buf, (uint32_t)n) ||
-        kl_rd16(kl_buf + 40) != kl_own[slot].hash) { kl_own[slot].used = 0; return -1; }
+        kl_rd16(kl_buf + 40) != kl_own[slot].hash) { kl_own[slot].used = 0; kl_order_build(); return -1; }
     kl_song(kl_buf, s, kl_own[slot].title);
     return 0;
 }
@@ -237,7 +313,8 @@ static uint32_t kl_pack7(const uint8_t *in, uint32_t n, uint8_t *out)
     if (nb) out[o++] = (uint8_t)(acc & 0x7Fu);
     return o;
 }
-#define KL_REPLY_MAX (10u + 2u * KF_NSONG + 22u * KL_NOWN)   /* HELLO's */
+#define KL_REPLY_MAX (2u + 22u * KL_PAGE)       /* a SONGS answer (a LIST one is shorter) */
+_Static_assert(1u + 2u * KL_NALL <= KL_REPLY_MAX, "kf_lib.h: a LIST answer fits");
 static void kl_reply(uint32_t cmd, uint32_t seq, uint32_t st, const uint8_t *x, uint32_t nx)
 {
     static uint8_t d[3u + KL_REPLY_MAX], w[6u + (8u * (3u + KL_REPLY_MAX) + 6u) / 7u];
@@ -282,15 +359,39 @@ static void kl_frame(const uint8_t *f, uint32_t n)
         x[nx++] = (uint8_t)KL_MAX; x[nx++] = (uint8_t)(KL_MAX >> 8);
         x[nx++] = (uint8_t)KL_CHUNK; x[nx++] = (uint8_t)(KL_CHUNK >> 8);
         x[nx++] = (uint8_t)KL_SLOT; x[nx++] = (uint8_t)(KL_SLOT >> 8);
-        x[nx++] = kl_safe;                       /* (flags: 1 the songs are left alone, kl_safe) */
+        x[nx++] = (uint8_t)((kl_safe ? 1u : 0u) | (kl_list.n != KL_NONE ? 2u : 0u));
         x[nx++] = (uint8_t)KF_NSONG;
-        for (i = 0; i < KF_NSONG; i++) { x[nx++] = (uint8_t)KF_SONG[i].hash; x[nx++] = (uint8_t)(KF_SONG[i].hash >> 8); }
-        for (i = 0; i < KL_NOWN; i++) {
-            const kl_info_t *o = &kl_own[i];
-            uint32_t k;
+        break;
+    case KL_SONGS:
+        if (m != 1u || d[1] >= KL_NALL) { st = KL_ST_BAD; break; }
+        x[nx++] = (uint8_t)KL_NALL; x[nx++] = d[1];
+        for (i = d[1]; i < KL_NALL && i < d[1] + KL_PAGE; i++) {
+            kl_info_t b;
+            const kl_info_t *o = &b;
+            uint32_t k, end = 0;
+            if (i < KF_NSONG) { kl_info_of(&KF_SONG[i], &b); b.len = 0; }
+            else o = &kl_own[i - KF_NSONG];
             x[nx++] = o->used; x[nx++] = (uint8_t)o->hash; x[nx++] = (uint8_t)(o->hash >> 8); x[nx++] = o->level;
             x[nx++] = (uint8_t)o->len; x[nx++] = (uint8_t)(o->len >> 8);
-            for (k = 0; k < 16u; k++) x[nx++] = o->used == 1u ? (uint8_t)o->title[k] : 0u;
+            for (k = 0; k < 16u; k++) {
+                if (o->used != 1u || !o->title[k]) end = 1;
+                x[nx++] = end ? 0u : (uint8_t)o->title[k];
+            }
+        }
+        break;
+    case KL_LIST:
+        if (!m) {
+            x[nx++] = (uint8_t)kl_norder;
+            for (i = 0; i < kl_norder; i++) {
+                uint32_t v = kl_key_at(kl_order[i] & 0xFFu) | (kl_order[i] & KL_OFF);
+                x[nx++] = (uint8_t)v; x[nx++] = (uint8_t)(v >> 8);
+            }
+        } else if (d[1] == 255u ? m != 1u : d[1] > KL_NLIST || m != 1u + 2u * d[1]) st = KL_ST_BAD;
+        else if (kl_busy()) st = KL_ST_BUSY;
+        else if (kl_safe && d[1] != 255u) st = KL_ST_SAFE;   /* (as a slot: it can only be emptied) */
+        else {
+            st = kl_list_set(d[1] == 255u ? KL_NONE : d[1], d + 2);
+            if (st == KL_ST_OK) kl_event(KL_EV_LIST, 0);
         }
         break;
     case KL_BEGIN:

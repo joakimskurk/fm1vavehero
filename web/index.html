@@ -109,6 +109,13 @@
   .slots .t { flex: 1; min-width: 0; font-family: ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
   .slots .m { color: var(--dim); font-size: 13px; white-space: nowrap; }
   .slots li.free .t { color: var(--dim); font-family: inherit; }
+  .slots .built .n { color: var(--dim); }
+  .slots .acts { display: flex; gap: 6px; flex: none; }
+  .slots li[draggable=true] { cursor: grab; }
+  .slots li.over { background: #2c1454; }
+  #ownReset, #ownAll { margin: 16px 0 0; }
+  .btn2.arrow { padding: 7px 9px; letter-spacing: 0; }
+  .offhead { margin: 18px 0 6px; color: var(--dim); font-size: 14px; }
   .pick { display: block; margin: 18px 0 0; padding: 18px; border: 2px dashed var(--line); text-align: center;
           cursor: pointer; color: var(--cyan); font-weight: 700; }
   .pick:hover, .pick.over { border-color: var(--cyan); background: #170a2e; }
@@ -131,11 +138,16 @@
   .song progress { margin: 10px 0 0; }
   footer { margin-top: 48px; border-top: 1px solid var(--line); padding-top: 16px; color: var(--dim); font-size: 13px; }
   footer p { margin: 0 0 8px; }
+  @media (max-width: 640px) {
+    .slots li:not(.free) { display: grid; grid-template-columns: 1.6em 1fr auto; gap: 8px 10px; }
+    .slots .acts { grid-column: 2 / -1; }
+    .slots .out .acts { grid-column: 3; grid-row: 1 / 3; }
+    .slots .out .m { grid-column: 2; grid-row: 2; }
+    .slots .out { row-gap: 0; }
+  }
   @media (max-width: 560px) {
     .hero img { width: 100%; }
     td:first-child { white-space: normal; }
-    .slots li { flex-wrap: wrap; row-gap: 2px; }
-    .slots .m { order: 3; flex-basis: 100%; padding-left: calc(1.6em + 12px); }
   }
 </style>
 </head>
@@ -198,15 +210,16 @@
     <a href="https://thefirmwarehub.com/firmware/vavehero/">The Firmware Hub</a>.</p>
 
   <section id="ownSection">                        <!-- (shown only with a package that takes songs: meta.songs) -->
-  <h2 id="own">Your songs on the FM-1</h2>
+  <h2 id="own">The songs on your FM-1</h2>
   <div class="box" id="ownBox">
-    <p class="ownlead">Put your own songs on the FM-1, next to the {{NSONG_WORD}} built-in ones. A song is a MIDI file
-      (<code>.mid</code>): channel 1 is the part you play, the other channels are the band
-      (<a href="#songs">how to make one</a>). There is room for eight, fewer if they are long.</p>
+    <p class="ownlead">The song list is yours. Swap any song for your own, the {{NSONG_WORD}} built-in ones too, take
+      out those you do not want, and put them in the order you like. A song is a MIDI file (<code>.mid</code>):
+      channel 1 is the part you play, the other channels are the band (<a href="#songs">how to make one</a>). There is
+      room for 18 of your own, fewer if they are long.</p>
     <ol>
       <li>Install VaveHero above, and leave the FM-1 on its song list.</li>
-      <li>Press <b>Connect</b> to see the songs on it.</li>
-      <li>Pick your MIDI files, and press <b>Send</b> on each.</li>
+      <li>Press <b>Connect</b> to see the whole list.</li>
+      <li>Change it here. The FM-1 follows as you go.</li>
     </ol>
     <button id="ownGo" class="btn2" disabled>Connect</button>
     <p id="ownStatus">Waiting for the page to load…</p>
@@ -216,14 +229,22 @@
       <button id="ownWipe" class="btn2 warn">Remove all my songs</button>
     </div>
     <div id="ownList" hidden>
-      <div class="ownhead"><b>On the FM-1</b><span id="ownFree"></span></div>
+      <div class="ownhead"><b>The song list</b><span id="ownFree"></span></div>
       <ul id="ownSlots" class="slots"></ul>
+      <div id="ownOffBox" hidden>
+        <p class="offhead">Built-in songs you took out</p>
+        <ul id="ownOff" class="slots"></ul>
+      </div>
+      <button id="ownReset" class="btn2 small" hidden>Back to the original list</button>
     </div>
     <label class="pick" id="ownPick"><input type="file" id="ownFile" accept=".mid,.midi,audio/midi,audio/x-midi" multiple>
-      <span>Pick MIDI files</span> <small>or drop them here</small></label>
+      <span>Add MIDI files</span> <small>or drop them here</small></label>
+    <input type="file" id="ownSwap" accept=".mid,.midi,audio/midi,audio/x-midi" hidden>
+    <button id="ownAll" class="btn2 small" hidden>Send all</button>
     <div id="ownSongs"></div>
   </div>
-  <p class="small">Your songs stay on the FM-1 when you install a new version of VaveHero. Another firmware may write
+  <p class="small">A built-in song you take out is never lost: put it back whenever you like. Your own songs stay on the
+    FM-1 when you install a new version of VaveHero, and so does your list. Another firmware may write
     over them, so keep your MIDI files. Each song is checked before it is saved, and again every time the FM-1 reads
     it. If the FM-1 ever crashes as it starts, it starts without your songs the next time.</p>
   </section>
@@ -340,14 +361,23 @@ const step = (k, a) => {
   if (["start", "verify", "loader", "write", "reboot"].includes(k)) say(k);
 };
 let midiAccess = null;                             /* (one for the installer and the songs) */
-const getMidi = async () => midiAccess || (midiAccess = await navigator.requestMIDIAccess({ sysex: true }));
+/* fresh: ask the browser again, as loading the page anew would: an FM-1 plugged in or restarted since may be missing in
+   the old one */
+const getMidi = async (fresh = false) => {
+  if (midiAccess && !fresh) return midiAccess;
+  const a = await navigator.requestMIDIAccess({ sysex: true });
+  if (midiAccess) midiAccess.onstatechange = null;
+  a.onstatechange = () => { if (own.dev && own.dev.link.lost && !own.busy) ownDrop(OWN.gone, "bad"); };
+  return midiAccess = a;
+};
 $("go").addEventListener("click", async () => {
   if (writing || own.busy || !$("ack").checked) return;
   lock(true);
+  await inTurn(listSave);                          /* (a change of the list on its way: first) */
   ownDrop(OWN.installing);                         /* (the installer takes the FM-1's port) */
   let midi;
   try { midi = await getMidi(); }
-  catch (e) { say("denied", "", "bad"); lock(false); return; }
+  catch (e) { say("denied", "", "bad"); lock(false); ownSay(OWN.denied, "bad"); ownRender(); return; }
   try {
     const up = new Updater(midi, log);
     const ota = await up.find((id) => /^ota-/i.test(id.model), true);   /* an install cut off: finish it */
@@ -362,30 +392,41 @@ $("go").addEventListener("click", async () => {
     log(String(e && e.stack || e));
   }
   lock(false);
-  ownSay("Press Connect to see the songs on the FM-1.");
+  ownSay(OWN.press);
+  ownRender();                                     /* (Connect works again: it is off while the installer has the port) */
 });
 
-/* ---- your songs on the FM-1 (D20): web/vhsong.js turns a .mid into the song the FM-1 keeps (the browser version's
-   own import), and talks to VaveHero over the same USB MIDI port (firmware/src/kf_lib.h: HELLO, BEGIN, DATA, COMMIT,
-   DELETE). The FM-1 checks every song itself before it saves it, and never saves over another song. */
+/* ---- the songs on the FM-1 (D20, D22): web/vhsong.js turns a .mid into the song the FM-1 keeps (the browser version's
+   own import), and talks to VaveHero over the same USB MIDI port (firmware/src/kf_lib.h: HELLO, SONGS, LIST, BEGIN,
+   DATA, COMMIT, DELETE). The FM-1 checks every song itself before it saves it, and never saves over another song.
+   own.fm1 is what the FM-1 told: its slots, and .list, every song in the list's order (built in or your own; off: taken
+   out). A move, a song taken out or put back changes .list here at once and goes to the FM-1 half a second later
+   (own.dirty: not sent yet). */
 const V = VHSONG, LEVELS = ["EASY", "MED", "HARD", "EXP"];
-const own = { dev: null, hello: null, seq: 0, busy: false, songs: [], note: "" };
+const own = { dev: null, fm1: null, seq: 0, busy: false, dirty: false, timer: 0, songs: [], swap: null, focus: "", drag: null };
 const OWN = {
-  nomidi: TEXT.nomidi, denied: TEXT.denied,
+  nomidi: TEXT.nomidi, denied: TEXT.denied, press: "Press Connect to see the songs on the FM-1.",
   notfound: "FM-1 not found. Check the USB cable, close other apps that use MIDI, and press Connect again.",
   other: "The FM-1 runs another firmware. Install VaveHero above first: ",
-  old: "This VaveHero cannot take songs yet. Install the new version above, then press Connect again.",
+  old: "This VaveHero is too old for this page. Install the version above, then press Connect again.",
   lost: "The FM-1 stopped answering. Check the cable, and press Connect again.",
+  gone: "The FM-1 was unplugged or switched off. Press Connect when it is back.",
   ready: "Connected.", installing: "Installing: wait for it to finish.",
 };
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-const ownSay = (t, cls = "") => { own.note = t; const s = $("ownStatus"); s.textContent = t; s.className = cls; };
+const ownSay = (t, cls = "") => { const s = $("ownStatus"); s.textContent = t; s.className = cls; };
 const kb = (n) => `${(n / 1024).toFixed(1)} KB`;
 const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
+const no2 = (n) => String(n).padStart(2, "0");
+const slotsOf = (n) => `${V.span(n)} slot${V.span(n) > 1 ? "s" : ""}`;
 const ownLost = () => { ownDrop(OWN.lost, "bad"); };
+/* one thing at a time on the port */
+let turn = Promise.resolve();
+const inTurn = (f) => { const p = turn.then(f); turn = p.catch(() => {}); return p; };
 function ownDrop(text, cls) {                       /* (the port is left open: fm1ota.js Link.close) */
   if (own.dev) own.dev.link.close();
-  own.dev = null; own.hello = null;
+  clearTimeout(own.timer);
+  own.dev = null; own.fm1 = null; own.dirty = false;
   if (text !== undefined) ownSay(text, cls);
   ownRender();
 }
@@ -406,58 +447,147 @@ async function ask(cmd, bytes, ms = 2000, tries = 2) {
   }
   return null;
 }
-async function hello() {
-  const a = await ask(V.LINK.HELLO, []);
+/* what is on the FM-1 now, into own.fm1; null: no answer, { version } alone: another version of the link */
+async function readFm1() {
+  let a = await ask(V.LINK.HELLO, []);
   if (!a || a.status) return null;
-  own.hello = V.parseHello(a.bytes);
-  for (const s of own.songs) if (s.made) s.made.check = V.checkSong(s.made.data, own.hello.builtin);
-  return own.hello;
+  const h = V.parseHello(a.bytes), songs = [];
+  if (h.version !== V.LINK_VERSION) return { version: h.version };
+  const total = h.nbuiltin + h.nslot;
+  while (songs.length < total) {
+    a = await ask(V.LINK.SONGS, [songs.length]);
+    const p = a && !a.status ? V.parseSongs(a.bytes) : null;
+    if (!p || p.from !== songs.length || !p.songs.length) return null;
+    songs.push(...p.songs);
+  }
+  a = await ask(V.LINK.LIST, []);
+  if (!a || a.status) return null;
+  const left = songs.map((s, i) => ({ ...s, own: i >= h.nbuiltin, slot: i - h.nbuiltin, place: i })).filter((s) => s.used === 1);
+  h.slots = songs.slice(h.nbuiltin);
+  h.list = [];
+  for (const k of V.parseList(a.bytes)) {
+    const i = left.findIndex((s) => s.own === k.own && s.hash === k.hash);
+    if (i >= 0) h.list.push({ ...left.splice(i, 1)[0], off: k.off });
+  }
+  return own.fm1 = h;
 }
-/* the list on the FM-1: the built-in songs, then yours in slot order, then MIDI MODE */
-function listed(h) {
-  const out = [];
-  h.slots.forEach((s, i) => { if (s.used === 1) out.push({ ...s, slot: i, n: h.builtin.length + 1 + out.length }); });
-  return out;
+const shown = () => own.fm1 ? own.fm1.list.filter((s) => !s.off) : [];
+const numberOf = (s) => no2(shown().indexOf(s) + 1);
+const onFm1 = (m) => shown().find((s) => s.own && s.hash === m.hash && s.title === m.title);
+/* the song of your own a new one replaces: the same title, or the same notes to play */
+const sameSong = (m) => own.fm1 ? own.fm1.list.find((s) => s.own && (s.title === m.title || s.hash === m.hash)) : undefined;
+
+/* ---- the list: changed here, and saved on the FM-1 when it has been still for half a second */
+const listKeys = () => own.fm1.list.map((s) => ({ hash: s.hash, own: s.own, off: !!s.off }));
+function listChanged() {
+  own.dirty = true;
+  clearTimeout(own.timer);
+  own.timer = setTimeout(() => inTurn(listSave), 500);
+  ownSay("Saving…");
+  ownRender();
 }
-const onFm1 = (m) => own.hello && listed(own.hello).find((s) => s.hash === m.hash && s.title === m.title);
-/* where a song of `need` slots goes: over the song it replaces (`old`) if it fits there, else into free slots; a
-   one-slot song into a lone free slot first, so two side by side stay for a long one. -1: no room */
-function place(slots, need, old) {
-  const oldSpan = old >= 0 ? V.span(slots[old].len) : 0;
-  const fits = (i) => {
+async function listSave() {
+  clearTimeout(own.timer);
+  if (!own.dirty || !own.dev || !own.fm1) return;
+  own.dirty = false;
+  const a = await ask(V.LINK.LIST, V.listBytes(listKeys()));
+  if (!a) { ownLost(); return; }
+  if (own.dirty) return;                             /* (changed again meanwhile: the timer saves that) */
+  if (a.status) {
+    if (!(await readFm1())) { ownLost(); return; }   /* (the list as it still is) */
+    ownSay("Not saved: " + why(a) + ".", "bad");
+  } else { own.fm1.own = true; ownSay("Saved on the FM-1.", "good"); }
+  ownRender();
+}
+function listMove(s, before) {                       /* before: the shown song it goes in front of, or null: last */
+  const L = own.fm1.list;
+  if (s === before) return;
+  L.splice(L.indexOf(s), 1);
+  L.splice(before ? L.indexOf(before) : L.length, 0, s);
+  listChanged();
+}
+function listStep(s, by) {
+  const S = shown(), i = S.indexOf(s);
+  if (i + by < 0 || i + by >= S.length) return;
+  listMove(s, by < 0 ? S[i - 1] : S[i + 2] || null);
+}
+function listOff(s) { s.off = true; listChanged(); }
+function listOn(s) {                                 /* back after the built-in song that came before it */
+  const S = shown(), prev = S.filter((x) => !x.own && x.place < s.place).sort((x, y) => y.place - x.place)[0];
+  s.off = false;
+  listMove(s, prev ? S[S.indexOf(prev) + 1] || null : S[0] || null);
+}
+/* where a song of `need` slots goes: over a song it replaces (`olds`, their slots) if it fits there, else into free
+   slots; a one-slot song into a lone free slot first, so two side by side stay for a long one. -1: no room */
+function place(slots, need, olds) {
+  const fits = (i, old) => {
     if (i + need > slots.length || slots[i].used === 2) return false;
-    for (let k = 0; k < need; k++) if (slots[i + k].used && !(i === old && k < oldSpan)) return false;
+    for (let k = 0; k < need; k++) if (slots[i + k].used && !(i === old && k < V.span(slots[old].len))) return false;
     return true;
   };
-  if (old >= 0 && fits(old)) return old;
+  for (const old of olds) if (fits(old, old)) return old;
   const free = (i) => i >= 0 && i < slots.length && !slots[i].used;
   if (need === 1) for (let i = 0; i < slots.length; i++) if (free(i) && !free(i - 1) && !free(i + 1)) return i;
-  for (let i = 0; i < slots.length; i++) if (fits(i)) return i;
+  for (let i = 0; i < slots.length; i++) if (fits(i, -1)) return i;
   return -1;
 }
+
+/* ---- the screen */
+function ownButton(text, cls, key, label, off, f) {
+  const b = el("button", "btn2 small" + cls, text);
+  b.dataset.k = key; b.disabled = off;
+  if (label) b.setAttribute("aria-label", label);
+  b.addEventListener("click", () => { own.focus = key; f(); });
+  return b;
+}
+function ownRow(s, i, n) {
+  const id = `${s.own ? "o" : "b"}${s.hash}`, busy = own.busy || writing, li = el("li", s.off ? "out" : s.own ? "" : "built"), acts = el("div", "acts");
+  li.append(el("span", "n", s.off ? "" : no2(i + 1)), el("span", "t", s.title),
+            el("span", "m", `${LEVELS[s.level] || "?"} · ${s.own ? `yours, ${slotsOf(s.len)}` : "built in"}`), acts);
+  if (s.off) {
+    acts.append(ownButton("Put back", "", id + "on", `Put ${s.title} back`, busy, () => listOn(s)));
+    return li;
+  }
+  acts.append(
+    ownButton("▲", " arrow", id + "up", `Move ${s.title} up`, busy || i === 0, () => listStep(s, -1)),
+    ownButton("▼", " arrow", id + "down", `Move ${s.title} down`, busy || i === n - 1, () => listStep(s, 1)),
+    ownButton("Swap", "", id + "swap", `Swap ${s.title} for a MIDI file`, busy, () => { own.swap = s; $("ownSwap").click(); }),
+    ownButton("Remove", "", id + "off", `Remove ${s.title}`, busy, () => s.own ? ownRemove(s) : listOff(s)));
+  li.draggable = !busy;
+  li.addEventListener("dragstart", (e) => { own.drag = s; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", s.title); });
+  li.addEventListener("dragend", () => { own.drag = null; });
+  li.addEventListener("dragover", (e) => { if (own.drag && own.drag !== s) { e.preventDefault(); li.classList.add("over"); } });
+  li.addEventListener("dragleave", () => li.classList.remove("over"));
+  li.addEventListener("drop", (e) => {
+    const d = own.drag;
+    if (!d || d === s) return;
+    e.preventDefault(); own.drag = null;
+    const S = shown(), to = S.indexOf(s);
+    listMove(d, S.indexOf(d) < to ? S[to + 1] || null : s);   /* (dragged down: after it, up: before it) */
+  });
+  return li;
+}
 function ownRender() {
-  const h = own.hello, on = !!(own.dev && h);
+  const h = own.fm1, on = !!(own.dev && h);
   $("ownGo").disabled = own.busy || writing || !navigator.requestMIDIAccess;
   $("ownGo").textContent = on ? "Refresh" : "Connect";
   $("ownSafe").hidden = !(on && h.safe);
   $("ownWipe").disabled = own.busy;
   $("ownList").hidden = !on || h.safe;
   if (on && !h.safe) {
-    const ul = $("ownSlots"), mine = listed(h), used = h.slots.filter((s) => s.used).length;
-    ul.replaceChildren();
-    $("ownFree").textContent = `${h.slots.length - used} of ${h.slots.length} slots free`;
-    if (!mine.length) { const li = el("li", "free"); li.append(el("span", "t", "None yet: pick a MIDI file below.")); ul.append(li); }
-    for (const s of mine) {
-      const li = el("li");
-      const rm = el("button", "btn2 small", "Remove");
-      rm.disabled = own.busy;
-      rm.addEventListener("click", () => ownRemove(s));
-      li.append(el("span", "n", String(s.n).padStart(2, "0")), el("span", "t", s.title),
-                el("span", "m", `${LEVELS[s.level] || "?"} · ${V.span(s.len)} slot${V.span(s.len) > 1 ? "s" : ""}`), rm);
-      ul.append(li);
-    }
+    const S = shown(), out = h.list.filter((s) => s.off).sort((x, y) => x.place - y.place);
+    $("ownFree").textContent = `${h.slots.filter((s) => !s.used).length} of ${h.slots.length} slots free for your own`;
+    $("ownSlots").replaceChildren(...S.map((s, i) => ownRow(s, i, S.length)));
+    if (!S.length) { const li = el("li", "free"); li.append(el("span", "t", "No songs: add a MIDI file below, or put a built-in song back.")); $("ownSlots").append(li); }
+    $("ownOffBox").hidden = !out.length;
+    $("ownOff").replaceChildren(...out.map((s) => ownRow(s)));
+    $("ownReset").hidden = !h.own;
+    $("ownReset").disabled = own.busy;
   }
-  const box = $("ownSongs");
+  const box = $("ownSongs"), ready = own.songs.filter((s) => s.made && !s.made.check && !s.state);
+  $("ownAll").hidden = ready.length < 2;
+  $("ownAll").textContent = `Send all ${ready.length}`;
+  $("ownAll").disabled = !on || own.busy || writing || (on && h.safe);
   box.replaceChildren();
   for (const s of own.songs) {
     const m = s.made, bad = !m || m.check || s.state === "bad";
@@ -470,7 +600,7 @@ function ownRender() {
     if (m) {
       const S = m.song;
       d.append(el("p", "facts2", `${S.bpm} BPM · ${mmss(S.end * 60 / S.bpm)} · ${m.notes} notes to play · ` +
-        `${kb(m.data.length)}, ${V.span(m.data.length)} slot${V.span(m.data.length) > 1 ? "s" : ""}`));
+        `${kb(m.data.length)}, ${slotsOf(m.data.length)}`));
       if (m.report.warn && m.report.warn.length) {
         const ul = el("ul");
         for (const w of m.report.warn) ul.append(el("li", "", w));
@@ -484,17 +614,17 @@ function ownRender() {
         d.append(det);
       }
     }
+    const twin = m && on && h.list.find((x) => !x.own && x.hash === m.hash);
     let msg = s.msg;
     if (!msg && !m) msg = "Could not read it: " + s.error;
-    else if (!msg && m.check === 14) msg = "It is one of the built-in songs: it is on the FM-1 already.";
     else if (!msg && m.check) msg = "The FM-1 would not take it: " + V.CHECK_TEXT[m.check] + ".";
-    else if (!msg && onFm1(m)) msg = `On the FM-1, number ${String(onFm1(m).n).padStart(2, "0")}.`;
+    else if (!msg && onFm1(m)) msg = `On the FM-1, number ${numberOf(onFm1(m))}.`;
+    else if (!msg && twin) msg = `The same notes to play as the built-in ${twin.title}${twin.off ? ", which you took out" : ""}.`;
     if (msg) d.append(el("p", "msg", msg));
     if (s.state === "sending") { const p = el("progress"); p.max = 100; p.value = s.pct || 0; d.append(p); }
     const acts = el("div", "acts");
     if (m && !m.check) {
-      const replaces = own.hello && listed(own.hello).find((x) => x.title === m.title || x.hash === m.hash);
-      const send = el("button", "btn2 small", replaces ? "Send again" : "Send");
+      const send = el("button", "btn2 small", sameSong(m) ? "Send again" : "Send");
       send.disabled = !on || own.busy || writing || h.safe;
       send.title = on ? "" : "Connect first";
       send.addEventListener("click", () => ownSend(s));
@@ -507,49 +637,64 @@ function ownRender() {
     d.append(acts);
     box.append(d);
   }
+  if (own.focus && (!document.activeElement || document.activeElement === document.body)) {   /* the button pressed: made anew */
+    const b = $("ownList").querySelector(`[data-k="${own.focus}"]`);
+    if (b && !b.disabled) b.focus({ preventScroll: true });
+  }
 }
-async function ownConnect() {
+
+/* ---- what the buttons do */
+async function ownDo(f) {                            /* one job with the FM-1; the list's own changes first */
   if (own.busy || writing) return;
-  if (!navigator.requestMIDIAccess) { ownSay(OWN.nomidi, "bad"); return; }
   own.busy = true; ownRender();
-  try {
-    let midi;
-    try { midi = await getMidi(); } catch (e) { ownSay(OWN.denied, "bad"); return; }
-    if (own.dev && !own.dev.link.lost && await hello()) { ownConnected(); return; }
-    ownDrop();
-    ownSay("Looking for the FM-1…");
-    const up = new Updater(midi, log);
-    const dev = await up.find((id) => !/^ota-/i.test(id.model));
-    if (!dev) { ownSay(OWN.notfound + up.seen(), "bad"); return; }
-    if (!/^FM-1_95\d$/.test(dev.id.text)) { dev.link.close(); ownSay(OWN.other + dev.id.text, "bad"); return; }   /* (any VaveHero: HELLO says if it takes songs) */
-    own.dev = dev;
-    dev.link.drain();
-    if (!(await hello())) { ownDrop(OWN.old, "bad"); return; }
-    ownConnected();
-  } catch (e) {
-    ownDrop(OWN.lost, "bad"); log(String(e && e.stack || e));
-  } finally { own.busy = false; ownRender(); }
+  try { await inTurn(async () => { await listSave(); await f(); }); }
+  catch (e) { ownSay("Error: " + (e && e.message), "bad"); log(String(e && e.stack || e)); }
+  finally { own.busy = false; ownRender(); }
 }
-const ownConnected = () => own.hello.safe ? ownSay("Connected, but the FM-1 started without your songs.", "bad") : ownSay(OWN.ready, "good");
-const why = (a) => a.status === 6 ? V.STATUS_TEXT[6] + ": " + V.CHECK_TEXT[a.bytes[0]] : V.STATUS_TEXT[a.status] || `status ${a.status}`;
-async function ownSend(s) {
-  if (own.busy || writing || !own.dev) return;
-  own.busy = true; s.state = "sending"; s.pct = 0; s.msg = "Sending…"; ownRender();
-  const fail = (t) => { s.state = "bad"; s.msg = t; };
+const ownConnect = () => ownDo(async () => {
+  if (!navigator.requestMIDIAccess) { ownSay(OWN.nomidi, "bad"); return; }
+  if (own.dev && !own.dev.link.lost) {
+    const h = await readFm1();
+    if (h && h.slots) { ownConnected(); return; }
+  }
+  ownDrop();
+  ownSay("Looking for the FM-1…");
+  let up, dev = null;
   try {
-    const h = await hello();
-    if (!h) { ownLost(); fail(OWN.lost); return; }
+    for (const fresh of [false, true]) {             /* (not there: the ports asked for anew) */
+      up = new Updater(await getMidi(fresh), log);
+      if ((dev = await up.find((id) => !/^ota-/i.test(id.model)))) break;
+    }
+  } catch (e) { ownSay(OWN.denied, "bad"); log(String(e && e.stack || e)); return; }
+  if (!dev) { ownSay(OWN.notfound + up.seen(), "bad"); return; }
+  if (!/^FM-1_95\d$/.test(dev.id.text)) { dev.link.close(); ownSay(OWN.other + dev.id.text, "bad"); return; }   /* (any VaveHero: HELLO says if it is this one's) */
+  own.dev = dev;
+  dev.link.drain();
+  const h = await readFm1();
+  if (!h || !h.slots) { ownDrop(OWN.old, "bad"); return; }
+  ownConnected();
+});
+const ownConnected = () => own.fm1.safe ? ownSay("Connected, but the FM-1 started without your songs.", "bad") : ownSay(OWN.ready, "good");
+const why = (a) => a.status === 6 ? V.STATUS_TEXT[6] + ": " + V.CHECK_TEXT[a.bytes[0]] : V.STATUS_TEXT[a.status] || `status ${a.status}`;
+/* s: a song picked; swap: the song in the list whose place it takes (a built-in one is taken out, your own deleted) */
+const ownSend = (s, swap = null) => own.dev ? ownDo(async () => {
+  const fail = (t) => { s.state = "bad"; s.msg = t; };
+  const was = swap && own.fm1 ? own.fm1.list.indexOf(swap) : -1;
+  s.state = "sending"; s.pct = 0; s.msg = "Sending…"; ownRender();
+  try {
+    const h = await readFm1();
+    if (!h || !h.slots) { ownLost(); fail(OWN.lost); return; }
     if (h.safe) { fail(V.STATUS_TEXT[9]); return; }
-    const m = s.made, data = m.data, need = V.span(data.length);
-    if ((m.check = V.checkSong(data, h.builtin))) { fail("The FM-1 would not take it: " + V.CHECK_TEXT[m.check] + "."); return; }
-    if (data.length > h.max) { fail(V.STATUS_TEXT[3]); return; }
-    const old = h.slots.findIndex((x) => x.used === 1 && (x.title === m.title || x.hash === m.hash));
-    const slot = place(h.slots, need, old);
+    const m = s.made, data = m.data, n = data.length, need = V.span(n);
+    if (n > h.max) { fail(V.STATUS_TEXT[3]); return; }
+    const into = swap && h.list[was] && h.list[was].own === swap.own && h.list[was].hash === swap.hash ? h.list[was] : null;
+    const olds = [into && into.own ? into : null, sameSong(m)].filter((x, i, a) => x && a.indexOf(x) === i);
+    const slot = place(h.slots, need, olds.map((x) => x.slot));
     if (slot < 0) {
-      fail(need > 1 ? "No room: this song needs two slots side by side. Remove a song first." : "No room: remove a song first.");
+      fail(need > 1 ? "No room: this song needs two slots side by side. Remove one of your own first." : "No room: remove one of your own songs first.");
       return;
     }
-    const c = V.crc32(data), n = data.length;
+    const c = V.crc32(data);
     let a = await ask(V.LINK.BEGIN, [slot, n & 255, n >> 8, c & 255, (c >>> 8) & 255, (c >>> 16) & 255, c >>> 24]);
     if (!a) { ownLost(); fail(OWN.lost); return; }
     if (a.status) { fail("Not saved: " + why(a) + "."); return; }
@@ -561,63 +706,108 @@ async function ownSend(s) {
     }
     s.msg = "Saving…"; ownRender();
     a = await ask(V.LINK.COMMIT, [], 8000, 1);       /* (the flash: about half a second) */
-    const h2 = await hello();
-    const got = h2 && h2.slots[slot].used === 1 && h2.slots[slot].hash === m.hash && h2.slots[slot].len === n;
+    let h2 = await readFm1();
     if (a && a.status) { fail("Not saved: " + why(a) + "."); return; }
-    if (!got) { if (!h2) ownLost(); fail(h2 ? "Not saved: the FM-1 did not keep it. Try again." : OWN.lost); return; }
-    if (old >= 0 && old !== slot) await ask(V.LINK.DELETE, [old]);   /* (the old version, once the new one is safe) */
-    await hello();
-    const it = onFm1(m);
-    s.state = "done"; s.msg = `Saved: number ${String(it ? it.n : "?").padStart(2, "0")} in the song list on the FM-1.`;
+    if (!h2) { ownLost(); fail(OWN.lost); return; }
+    const got = h2.slots[slot];
+    if (got.used !== 1 || got.hash !== m.hash || got.len !== n) { fail("Not saved: the FM-1 did not keep it. Try again."); return; }
+    for (const x of olds) if (x.slot !== slot) await ask(V.LINK.DELETE, [x.slot]);   /* (the old ones, once the new one is safe) */
+    h2 = await readFm1();
+    /* its place: the swapped song's, or that of the one it replaces; a new song last (by itself it is, unless its slot
+       is before another's) */
+    const at = into || olds[0];
+    let moved = true;
+    if (h2) {
+      const key = { hash: m.hash, own: true, off: false }, keys = [];
+      for (const x of h.list) {
+        if (x === at) keys.push(key);
+        if (!olds.includes(x)) keys.push({ hash: x.hash, own: x.own, off: !!x.off || x === into });
+      }
+      if (!at) keys.push(key);
+      if (JSON.stringify(keys) !== JSON.stringify(listKeys())) {
+        a = await ask(V.LINK.LIST, V.listBytes(keys));
+        moved = !!a && !a.status;
+        h2 = await readFm1();
+      }
+    }
+    if (!h2) { ownLost(); fail(OWN.lost); return; }
+    s.state = "done"; s.msg = `Saved: number ${numberOf(onFm1(m))} in the song list on the FM-1` +
+      `${into && moved && into.title !== m.title ? `, in place of ${into.title}` : ""}.${moved ? "" : " It could not take its place in the list: move it there."}`;
+    ownSay("Saved on the FM-1.", "good");
   } catch (e) {
     fail("Error: " + (e && e.message)); log(String(e && e.stack || e));
-  } finally { own.busy = false; s.pct = 100; ownRender(); }
+  } finally { s.pct = 100; }
+}) : undefined;
+async function ownSendAll() {
+  for (const s of own.songs.filter((x) => x.made && !x.made.check && !x.state)) {
+    if (!own.dev) break;
+    await ownSend(s);
+    if (s.state === "bad") break;                    /* (no room, or in a song: the rest would say the same) */
+  }
 }
 async function ownRemove(x) {
   if (own.busy || writing || !own.dev) return;
-  if (!confirm(`Remove ${x.title} from the FM-1?`)) return;
-  own.busy = true; ownRender();
-  try {
+  if (!confirm(`Remove ${x.title} from the FM-1? You need its MIDI file to put it back.`)) return;
+  await ownDo(async () => {
     const a = await ask(V.LINK.DELETE, [x.slot]);
     if (!a) { ownLost(); return; }
-    if (a.status) { ownSay("Not removed: " + why(a) + ".", "bad"); return; }
-    if (!(await hello())) { ownLost(); return; }
-    ownSay(`Removed ${x.title}.`, "good");
-  } finally { own.busy = false; ownRender(); }
+    if (!(await readFm1())) { ownLost(); return; }
+    if (a.status) ownSay("Not removed: " + why(a) + ".", "bad"); else ownSay(`Removed ${x.title}.`, "good");
+  });
+}
+async function ownReset() {
+  if (own.busy || writing || !own.dev) return;
+  if (!confirm("Every built-in song back, in the original order? Your own songs stay, after them.")) return;
+  await ownDo(async () => {
+    const a = await ask(V.LINK.LIST, [V.LIST_RESET]);
+    if (!a || !(await readFm1())) { ownLost(); return; }
+    if (a.status) ownSay("Not saved: " + why(a) + ".", "bad"); else ownSay("The original list is back.", "good");
+  });
 }
 async function ownWipe() {
-  if (own.busy || writing || !own.dev || !own.hello) return;
-  if (!confirm("Remove all your songs from the FM-1? The built-in songs stay.")) return;
-  own.busy = true; ownRender();
-  try {
-    for (let i = 0; i < own.hello.slots.length; i++) {
-      const a = await ask(V.LINK.DELETE, [i]);
+  if (own.busy || writing || !own.dev || !own.fm1) return;
+  if (!confirm("Remove all your songs from the FM-1? The built-in songs all come back.")) return;
+  await ownDo(async () => {
+    for (let i = 0; i <= own.fm1.nslot; i++) {       /* (every slot, then the list) */
+      const a = i < own.fm1.nslot ? await ask(V.LINK.DELETE, [i]) : await ask(V.LINK.LIST, [V.LIST_RESET]);
       if (!a) { ownLost(); return; }
       if (a.status && a.status !== 2) { ownSay("Not removed: " + why(a) + ".", "bad"); return; }
     }
     ownSay("Your songs are removed. Switch the FM-1 off and on.", "good");
-  } finally { own.busy = false; ownRender(); }
+  });
+}
+async function ownPicked(f) {                       /* a file as a song: its card */
+  const s = { name: f.name, made: null, error: "", msg: "", state: "" };
+  try {
+    if (f.size > 1 << 20) throw new Error("it is over 1 MB: is it a MIDI file?");
+    s.made = V.makeSong(new Uint8Array(await f.arrayBuffer()), f.name);
+  } catch (e) { s.error = e && e.message || String(e); }
+  own.songs.push(s);
+  return s;
 }
 async function ownAdd(files) {
-  for (const f of files) {
-    const s = { name: f.name, made: null, error: "", msg: "", state: "" };
-    try {
-      if (f.size > 1 << 20) throw new Error("it is over 1 MB: is it a MIDI file?");
-      s.made = V.makeSong(new Uint8Array(await f.arrayBuffer()), f.name, own.hello ? own.hello.builtin : []);
-    } catch (e) { s.error = e && e.message || String(e); }
-    own.songs.push(s);
-  }
+  for (const f of files) await ownPicked(f);
   ownRender();
+}
+async function ownSwapped(f) {                      /* Swap: the file goes straight to the song's place */
+  const at = own.swap, s = await ownPicked(f);
+  own.swap = null;
+  ownRender();
+  if (at && s.made && !s.made.check) await ownSend(s, at);
+  $("ownSongs").lastElementChild?.scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
 $("ownGo").addEventListener("click", ownConnect);
 $("ownWipe").addEventListener("click", ownWipe);
+$("ownReset").addEventListener("click", ownReset);
+$("ownAll").addEventListener("click", ownSendAll);
 $("ownFile").addEventListener("change", (e) => { ownAdd([...e.target.files]); e.target.value = ""; });
+$("ownSwap").addEventListener("change", (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) ownSwapped(f); });
 const pick = $("ownPick");
-pick.addEventListener("dragover", (e) => { e.preventDefault(); pick.classList.add("over"); });
+pick.addEventListener("dragover", (e) => { if (!own.drag) { e.preventDefault(); pick.classList.add("over"); } });
 pick.addEventListener("dragleave", () => pick.classList.remove("over"));
 pick.addEventListener("drop", (e) => { e.preventDefault(); pick.classList.remove("over"); ownAdd([...e.dataTransfer.files]); });
-window.addEventListener("beforeunload", (e) => { if (own.busy && !writing) { e.preventDefault(); e.returnValue = "Sending a song. Do not close the page."; } });
-ownSay(navigator.requestMIDIAccess ? "Press Connect to see the songs on the FM-1." : OWN.nomidi, navigator.requestMIDIAccess ? "" : "bad");
+window.addEventListener("beforeunload", (e) => { if ((own.busy || own.dirty) && !writing) { e.preventDefault(); e.returnValue = "Saving on the FM-1. Do not close the page."; } });
+ownSay(navigator.requestMIDIAccess ? OWN.press : OWN.nomidi, navigator.requestMIDIAccess ? "" : "bad");
 if (!meta.songs) { $("ownSection").hidden = true; $("ownLink").hidden = true; }   /* (the package the page installs takes none) */
 ownRender();
 </script>

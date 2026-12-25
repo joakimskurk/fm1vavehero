@@ -1,11 +1,13 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Copyright (C) 2026 Joakim (joakimskurk) */
 /* The FM-1's end of the song link (firmware/src/kf_lib.h, as it is) on stdin and stdout, for the installer's page in a
- * browser (tests/kf/own_page.mjs): its frames go in, the firmware's answers come out. The flash: eight slots in memory,
- * as tests/kf/kf_lib_test.c keeps them. One line in, one line out:
+ * browser (tests/kf/own_page.mjs): its frames go in, the firmware's answers come out. The flash: the slots and the
+ * saved list in memory, as tests/kf/kf_lib_test.c keeps them. One line in, one line out:
  *   F0 7D 56 48 .. F7     a frame          -> "a F0 7D 56 48 .. F7", or "a" (no answer)
  *   busy 0|1              in a song or not -> "ok"
- *   safe 0|1              the safe start   -> "ok" (the slots read again)
+ *   safe 0|1              switched off and on, a safe start or not -> "ok" (the list and the slots read again)
+ *   list                  what SELECT goes through -> "list A B C ..": the songs' numbers as shown (the built-in
+ *                         ones, then KF_NSONG + a slot)
  *   mute 0|1              an older VaveHero, which does not answer -> "ok" */
 #include <stdio.h>
 #include <stdlib.h>
@@ -46,6 +48,9 @@ static int kl_store_save(uint32_t i, const uint8_t *p, uint32_t n)
     return 0;
 }
 static int kl_store_clear(uint32_t i) { if (i >= KL_NOWN) return -1; memset(flash + i * KL_SLOT, 0xFF, 4096); return 0; }
+static kl_list_t list_flash = {.n = KL_NONE};
+static int kl_list_load(kl_list_t *l) { *l = list_flash; return 0; }
+static int kl_list_save(const kl_list_t *l) { list_flash = *l; return 0; }
 static int busy, mute, answered;
 static int kl_busy(void) { return busy; }
 static void kl_send(const uint8_t *p, uint32_t n)
@@ -63,6 +68,7 @@ int main(void)
     static char line[8192];
     static uint8_t f[4096];
     memset(flash, 0xFF, sizeof flash);
+    kl_list_init();
     kl_scan();
     while (fgets(line, sizeof line, stdin)) {
         char *p = line;
@@ -70,7 +76,13 @@ int main(void)
         int v;
         if (sscanf(line, "busy %d", &v) == 1) { busy = v; puts("ok"); }
         else if (sscanf(line, "mute %d", &v) == 1) { mute = v; puts("ok"); }
-        else if (sscanf(line, "safe %d", &v) == 1) { kl_safe = (uint8_t)v; kl_scan(); puts("ok"); }
+        else if (sscanf(line, "safe %d", &v) == 1) { kl_safe = (uint8_t)v; kl_list_init(); kl_scan(); puts("ok"); }
+        else if (!strncmp(line, "list", 4)) {
+            uint32_t i;
+            printf("list");
+            for (i = 0; i < kl_norder; i++) if (!(kl_order[i] & KL_OFF)) printf(" %u", (unsigned)kl_order[i]);
+            puts("");
+        }
         else {
             unsigned x;
             int k;

@@ -196,7 +196,7 @@ static int settings_load(void *p, uint32_t n);         /* 0 = loaded; else *p is
 static int settings_save(const void *p, uint32_t n);   /* 0 = saved */
 static int blob_load(uint32_t i, void *p, uint32_t n);         /* blob i of NBLOB (8): one sector each */
 static int blob_save(uint32_t i, const void *p, uint32_t n);
-static int slot_load(uint32_t i, void *p, uint32_t n);         /* slot i of NSLOT (8): SLOT_SECT (4) sectors each */
+static int slot_load(uint32_t i, void *p, uint32_t n);         /* slot i of NSLOT (8, or your app's own #define before platform.c: up to 18 on the FM-1, 10 on the SMK-37): SLOT_SECT (4) sectors each */
 static int slot_save(uint32_t i, const void *p, uint32_t n);
 ```
 
@@ -204,7 +204,7 @@ static int slot_save(uint32_t i, const void *p, uint32_t n);
 | --- | --- | --- | --- |
 | settings | up to `SECTOR_MAX` (4084 B) | 0xFC000 | 0x9D000 |
 | blobs 0..7 (presets, patterns) | up to 4084 B each | 0xF4000.. | 0x9E000.. |
-| slots 0..7 (songs, samples) | up to `SLOT_MAX` (16372 B) each | 0x97000.. | 0xC2000.. |
+| slots 0..`NSLOT`-1 (songs, samples) | up to `SLOT_MAX` (16372 B) each | 0x97000.. | 0xC2000.. |
 
 Each is kept with a magic, its length and a CRC32 ([store.h](../firmware/src/store.h)). A change of size, another
 firmware's data or a broken save reads as "nothing saved": start from your defaults then. `settings_load` and

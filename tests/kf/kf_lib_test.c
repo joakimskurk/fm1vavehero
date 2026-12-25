@@ -3,8 +3,10 @@
 /* Your own songs (D20, firmware/src/kf_lib.h) on the host:
  *   - the built-in songs packed by the page's code (tools/vhsong.mjs builtins DIR) read as exactly the firmware's own
  *     tables: one packer, one reader, no drift
- *   - the link: HELLO, a song sent and saved and read back, one across two slots, the slots of another song never
- *     written over (ROOM), damaged on the way (CRC), out of order, busy in a song, the safe start after a crash
+ *   - the link: HELLO, SONGS, a song sent and saved and read back, one across two slots, the slots of another song
+ *     never written over (ROOM), damaged on the way (CRC), out of order, busy in a song, the safe start after a crash
+ *   - the list (D22): as it came, every built-in song taken out and one of your own in, moved, a new song last, keys
+ *     without a song and the same key twice, kept across a restart, back as it came; any saved bytes give each song once
  *   - kl_check against damage: every song mutated thousands of ways (bits, bytes, counts, lengths); each mutant it lets
  *     through is played on autoplay to its end, the band posted and the engine rendering, so under the sanitizers
  *     (tests/run_vavehero.sh) anything it passes is shown to be safe to play; random frames at the link
@@ -24,7 +26,7 @@ static void check(int ok, const char *what) { printf("%s %s\n", ok ? "ok  " : "F
 static void kg_sound_on(uint32_t key, uint32_t pitch, int32_t detune, uint32_t bright) { (void)key; (void)pitch; (void)detune; (void)bright; }
 static void kg_sound_off(uint32_t key, uint32_t pitch) { (void)key; (void)pitch; }
 
-/* the store: eight slots of 16 KB side by side, as in flash (a save across two writes over the next one's header) */
+/* the store: the slots of 16 KB side by side, as in flash (a save across two writes over the next one's header) */
 static uint8_t flash[KL_NOWN * KL_SLOT];
 static uint32_t saves, clears;
 static uint32_t rd32(const uint8_t *a) { return (uint32_t)a[0] | (uint32_t)a[1] << 8 | (uint32_t)a[2] << 16 | (uint32_t)a[3] << 24; }
@@ -55,12 +57,16 @@ static int kl_store_save(uint32_t i, const uint8_t *p, uint32_t n)
     return 0;
 }
 static int kl_store_clear(uint32_t i) { if (i >= KL_NOWN) return -1; memset(flash + i * KL_SLOT, 0xFF, 4096); clears++; return 0; }
+static kl_list_t list_flash = {.n = KL_NONE};
+static uint32_t list_saves, list_broken;
+static int kl_list_load(kl_list_t *l) { if (list_flash.n == KL_NONE) return -1; *l = list_flash; return 0; }
+static int kl_list_save(const kl_list_t *l) { if (list_broken) return -1; list_flash = *l; list_saves++; return 0; }
 static int busy;
 static int kl_busy(void) { return busy; }
 static uint8_t ans[1024];
-static uint32_t nans, events[4];
+static uint32_t nans, events[KL_NEV];
 static void kl_send(const uint8_t *p, uint32_t n) { if (n <= sizeof ans) { memcpy(ans, p, n); nans = n; } }
-static void kl_event(uint32_t ev, uint32_t slot) { (void)slot; events[ev & 3u]++; }
+static void kl_event(uint32_t ev, uint32_t slot) { (void)slot; events[ev]++; }
 
 /* the link, as the page: a frame out, the answer's status and bytes back */
 static uint8_t ansd[1024];
@@ -167,8 +173,8 @@ int main(int argc, char **argv)
                !memcmp(b.phrases, a->phrases, 4u * a->nphrase) && !memcmp(b.solos, a->solos, 4u * a->nsolo) &&
                kl_fpt(a->bpm_x100) + 2u >= a->fpt_q16 && kl_fpt(a->bpm_x100) <= a->fpt_q16 + 2u;
         for (k = 0; k < a->noct; k++) same &= b.octs[k].t == a->octs[k].t && b.octs[k].dir == a->octs[k].dir;
-        snprintf(what, sizeof what, "%-15s packed (%5u B) reads as the firmware's own tables, and is refused as built in (%u)", a->title, lens[i], e);
-        check(e == KL_E_BUILTIN && same, what);
+        snprintf(what, sizeof what, "%-15s packed (%5u B) reads as the firmware's own tables, and checks (%u)", a->title, lens[i], e);
+        check(e == KL_OK && same, what);
     }
 
     /* ---- the link (ENGINE TOUR: twice its band fills two slots) */
@@ -183,7 +189,21 @@ int main(int argc, char **argv)
         set_title(mine, "MY TOUR");
         kl_scan();
         check(send(KL_HELLO, 0, 0) == KL_ST_OK && ansd[2] == KL_VERSION && ansd[3] == KL_NOWN && ansd[11] == KF_NSONG &&
-              nansd == 3u + KL_REPLY_MAX, "HELLO: the version, eight slots, the built-in songs, each slot");
+              ansd[10] == 0u && nansd == 13u, "HELLO: the version, the slots, how many songs are built in");
+        for (i = 0, ok = 1; i < KL_NALL; i += KL_PAGE) {
+            uint32_t want = KL_NALL - i < KL_PAGE ? KL_NALL - i : KL_PAGE;
+            x[0] = (uint8_t)i;
+            ok &= send(KL_SONGS, x, 1) == KL_ST_OK && ansd[2] == KL_NALL && ansd[3] == i && nansd == 5u + 22u * want;
+            for (k = 0; k < want; k++) {
+                const uint8_t *o = ansd + 4u + 22u * k;
+                char title[17] = {0};
+                memcpy(title, o + 6, 16);
+                if (i + k < KF_NSONG) ok &= o[0] == 1u && (o[1] | o[2] << 8) == KF_SONG[i + k].hash && o[3] == KF_SONG[i + k].level && !o[4] && !o[5] && !strcmp(title, KF_SONG[i + k].title);
+                else ok &= o[0] == 0u && !title[0];
+            }
+        }
+        x[0] = KL_NALL;
+        check(ok && send(KL_SONGS, x, 1) == KL_ST_BAD, "SONGS: each built-in song by its title, then the free slots; past the end: BAD");
         st = send_song(0, mine, n, 0);
         snprintf(what, sizeof what, "a song sent to slot 0: saved, read back, listed (%d)", st);
         check(st == KL_ST_OK && kl_own[0].used == 1u && !strcmp(kl_own[0].title, "MY TOUR") && events[KL_EV_SAVED] == 1u, what);
@@ -195,7 +215,10 @@ int main(int argc, char **argv)
         st = send_song(1, mine, n, 0);
         check(st == KL_ST_SONG && ansd[2] == KL_E_TITLE && kl_own[1].used == 0u, "a title the FM-1 cannot show: refused, nothing saved");
         set_title(mine, "MY TOUR");
-        check(send_song(1, song[3], lens[3], 0) == KL_ST_SONG && ansd[2] == KL_E_BUILTIN, "a built-in song: refused");
+        check(send_song(1, song[3], lens[3], 0) == KL_ST_OK && kl_own[1].used == 1u && kl_own[1].hash == KF_SONG[3].hash,
+              "a song with a built-in one's notes: taken, as any other");
+        x[0] = 1;
+        check(send(KL_DELETE, x, 1) == KL_ST_OK && kl_own[1].used == 0u, "and deleted");
         /* a song across two slots: the tour's band twice, its chart once */
         nb = KF_SONG[TOUR].nband;
         memcpy(big, mine, KL_HEAD + 8u * KF_SONG[TOUR].nchart);
@@ -210,7 +233,7 @@ int main(int argc, char **argv)
         set16(big + 44, 2u * nb); set16(big + 6, n); set16(big + 40, 0x2345u); set_title(big, "BIG ONE");
         snprintf(what, sizeof what, "a song of %u B checks (two slots)", n);
         check(kl_check(big, n) == KL_OK && KL_SPAN(n) == 2u, what);
-        check(send_song(7, big, n, 0) == KL_ST_BIG, "two slots from the last one: too big there");
+        check(send_song(KL_NOWN - 1u, big, n, 0) == KL_ST_BIG, "two slots from the last one: too big there");
         set_title(mine, "SECOND"); set16(mine + 40, 0x0777u);
         check(send_song(2, mine, lens[TOUR], 0) == KL_ST_OK && kl_own[2].used == 1u, "a second song in slot 2");
         check(send_song(1, big, n, 0) == KL_ST_ROOM && kl_own[2].used == 1u, "two slots from 1 would write over slot 2's song: ROOM, it stays");
@@ -224,7 +247,7 @@ int main(int argc, char **argv)
         check(send_song(3, mine, lens[TOUR], 0) == KL_ST_OK && kl_own[3].used == 1u && kl_own[4].used == 0u && kl_own[2].used == 1u,
               "a one-slot song over the two-slot one: slot 4 free again, slot 2 untouched");
         x[0] = 2;
-        check(send(KL_DELETE, x, 1) == KL_ST_OK && kl_own[2].used == 0u && kl_own[0].used == 1u && events[KL_EV_REMOVED] == 1u,
+        check(send(KL_DELETE, x, 1) == KL_ST_OK && kl_own[2].used == 0u && kl_own[0].used == 1u && events[KL_EV_REMOVED] == 2u,
               "DELETE slot 2: gone, the others stay");
         busy = 1;
         check(send_song(5, mine, lens[TOUR], 0) == KL_ST_BUSY && send(KL_DELETE, x, 1) == KL_ST_BUSY, "in a song: BUSY, nothing touched");
@@ -244,6 +267,61 @@ int main(int argc, char **argv)
         check(send(KL_DELETE, x, 1) == KL_ST_OK, "the safe start: a slot can be emptied");
         kl_safe = 0; kl_scan();
         check(kl_own[0].used == 0u && kl_own[3].used == 1u, "after it: slot 0 empty, slot 3 there");
+        /* the list (D22): now the tour in slot 3 is the only one of ours */
+        {
+            uint8_t y[1u + 2u * KL_NLIST];
+            uint32_t own3 = KF_NSONG + 3u, key3 = kl_own[3].hash | KL_OWN, before;
+#define LIST_IS_DEFAULT() (kl_norder == KF_NSONG + 1u && kl_order[0] == 0u && kl_order[KF_NSONG - 1u] == KF_NSONG - 1u && kl_order[KF_NSONG] == own3)
+            check(LIST_IS_DEFAULT() && send(KL_LIST, 0, 0) == KL_ST_OK && ansd[2] == KF_NSONG + 1u && nansd == 4u + 2u * (KF_NSONG + 1u) &&
+                  kl_rd16(ansd + 3) == KF_SONG[0].hash && kl_rd16(ansd + 3u + 2u * KF_NSONG) == key3, "LIST as it came: the built-in songs, then ours");
+            y[0] = (uint8_t)(KF_NSONG + 1u);    /* ours first, every built-in one taken out */
+            set16(y + 1, key3);
+            for (k = 0; k < KF_NSONG; k++) set16(y + 3u + 2u * k, KF_SONG[k].hash | KL_OFF);
+            check(send(KL_LIST, y, 1u + 2u * (KF_NSONG + 1u)) == KL_ST_OK && events[KL_EV_LIST] == 1u && kl_order[0] == own3 && kl_order[1] == (0u | KL_OFF) &&
+                  kl_norder == KF_NSONG + 1u && list_saves == 1u, "every built-in song taken out, ours alone on the list: saved");
+            send(KL_LIST, y, 1u + 2u * (KF_NSONG + 1u));
+            check(list_saves == 1u, "the same list again: the flash is not written");
+            send(KL_HELLO, 0, 0);
+            check(ansd[10] == 2u, "HELLO: the list is the player's own");
+            kl_list.n = 0; kl_list_init(); kl_scan();
+            check(kl_order[0] == own3 && kl_order[1] == (0u | KL_OFF), "switched off and on: the same list");
+            set_title(mine, "NEW ONE"); set16(mine + 40, 0x0999u);
+            check(send_song(8, mine, lens[TOUR], 0) == KL_ST_OK && kl_norder == KF_NSONG + 2u && kl_order[KF_NSONG + 1u] == KF_NSONG + 8u, "a song just sent: last on the list, shown");
+            x[0] = 8;
+            send(KL_DELETE, x, 1);
+            y[0] = 4;                           /* two built-in ones, one of them twice, and a key without a song */
+            set16(y + 1, KF_SONG[5].hash); set16(y + 3, KF_SONG[5].hash | KL_OFF); set16(y + 5, 0x3ABCu | KL_OWN); set16(y + 7, KF_SONG[2].hash);
+            check(send(KL_LIST, y, 9) == KL_ST_OK && kl_norder == KF_NSONG + 1u && kl_order[0] == 5u && kl_order[1] == 2u && kl_order[2] == 0u,
+                  "a key twice, a key without a song: each song once, the ones not named after them");
+            before = kl_order[0];
+            list_broken = 1; y[0] = 0;
+            check(send(KL_LIST, y, 1) == KL_ST_FLASH && kl_order[0] == before && kl_list.n == 4u, "the flash would not keep it: the list as it was");
+            list_broken = 0;
+            y[0] = 3;
+            check(send(KL_LIST, y, 5) == KL_ST_BAD && send(KL_LIST, y, 9) == KL_ST_BAD && kl_order[0] == before, "a list of another length than it says: BAD");
+            y[0] = KL_NLIST + 1u;
+            check(send(KL_LIST, y, 1u + 2u * KL_NLIST) == KL_ST_BAD, "more keys than it holds: BAD");
+            busy = 1; y[0] = 0;
+            check(send(KL_LIST, y, 1) == KL_ST_BUSY && send(KL_LIST, 0, 0) == KL_ST_OK, "in a song: BUSY, but it can be read");
+            busy = 0;
+            kl_safe = 1; kl_list_init(); kl_scan();
+            check(kl_norder == KF_NSONG && kl_order[0] == 0u && send(KL_LIST, y, 1) == KL_ST_SAFE && list_flash.n == 4u, "the safe start: the built-in songs as they came, the saved list left alone");
+            y[0] = 255;
+            check(send(KL_LIST, y, 1) == KL_ST_OK && list_flash.n == KL_NONE, "the safe start: the list can be put back as it came");
+            kl_safe = 0; kl_list_init(); kl_scan();
+            check(LIST_IS_DEFAULT(), "after it: the list as it came, ours last");
+            for (i = 0, ok = 1; i < 20000u; i++) {   /* whatever is saved: every song once */
+                uint32_t seen = 0, j;
+                for (j = 0; j < sizeof list_flash; j++) ((uint8_t *)&list_flash)[j] = (uint8_t)rnd();
+                list_flash.n = (uint16_t)(rnd() % (i % 7u ? KL_NLIST + 1u : 65536u));
+                for (j = 0; j < KL_NLIST; j++) if (rnd() & 1u) list_flash.key[j] = (uint16_t)(rnd() % 13u ? KF_SONG[rnd() % KF_NSONG].hash | (rnd() & KL_OFF) : key3);
+                kl_list_init(); kl_order_build();
+                for (j = 0; j < kl_norder; j++) seen |= 1u << (kl_order[j] & 0xFFu);
+                ok &= kl_norder == KF_NSONG + 1u && seen == (((1u << KF_NSONG) - 1u) | 1u << own3);
+            }
+            check(ok, "20000 random saved lists: each song there once, nothing else");
+            list_flash.n = KL_NONE; kl_list_init(); kl_scan();
+        }
         ok = 1;
         for (i = 0; i < 20000u; i++) {          /* random frames: never a crash, always an answer */
             uint8_t f[700];

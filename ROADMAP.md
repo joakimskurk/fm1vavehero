@@ -105,6 +105,9 @@ but the audio is the tight part, so it is measured first.
 - [x] Your own songs from the install page (D20): a `.mid` sent over USB into the slots, checked by the FM-1 before it
       is saved and every time it is read, listed after the built-in songs. Built, not released yet: first, a switch
       from it to another firmware must be proven safe on a real FM-1
+- [x] The song list is the player's (D22): the page shows all of it, and any song, a built-in one too, can be swapped,
+      taken out, put back or moved; room for 18 songs of your own, after 14 built in (VICTORY LAP and MANGO MOON are
+      back); the page's address below the list on the FM-1. Built, not released yet
 - [ ] The game engine is ready for LINK from the first version: START, clock and score go through one module
 - [x] Host tests (`make test`) and `.fwsc` with attestation in CI
 - [ ] fm1-emu in strict mode, and a calibration screen for the latency

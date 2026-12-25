@@ -21,7 +21,10 @@
 #define STORE_MAGIC 0x59474E44u                 /* "DNGY": settings and blobs (slots: "SLOT"); your fork: your own */
 #endif
 #define NBLOB 8u                                /* blobs: one 4 KiB sector each */
-#define NSLOT 8u                                /* slots: SLOT_SECT sectors each, for something bigger (samples, songs) */
+#ifndef NSLOT
+#define NSLOT 8u                                /* slots: SLOT_SECT sectors each, for something bigger (samples, songs); your app: more, as far as
+                                                 * the board's store goes (the asserts below: 18 on the FM-1, 10 on the SMK-37) */
+#endif
 #define SLOT_SECT 4u
 
 #if BOARD_SMK37

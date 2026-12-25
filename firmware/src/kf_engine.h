@@ -828,7 +828,7 @@ static void kf_render(int32_t *out, uint32_t n)
             back = (int32_t)(((int64_t)B[i] * duck0) >> 15);
             duck0 += kf_duck_d;
             if (D[i]) {
-                int32_t x = (D[i] * 23593) >> 15;        /* .72 */
+                int32_t x = (int32_t)(((int64_t)D[i] * 23593) >> 15);   /* .72 (64 bits: many loud drums at once pass 91022, a song of your own's) */
                 const kf_kit_t *K = &KF_KIT[kf_kit];
                 if (K->drive >= 0) {
                     x = kf_lut(kf_drive[K->drive], x);

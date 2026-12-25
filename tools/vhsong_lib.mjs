@@ -10,11 +10,11 @@
 
 export const PARTS = ['PLAY', 'BASS', 'PAD', 'ARP', 'LEAD', 'KEYS', 'DRUMS'];
 export const PART_COUNT = [5, 4, 4, 4, 4, 4, 4];         // (firmware/gen/kf_tables.h KF_PART_COUNT; the drums: KF_NKIT)
-export const VHS = { magic: 0x31534856, head: 64, max: 32752, slot: 16384, slotHead: 12, nown: 8, chunk: 512,
+export const VHS = { magic: 0x31534856, head: 64, max: 32752, slot: 16384, slotHead: 12, chunk: 512,
                      maxChart: 1024, maxOct: 48, maxPhrase: 64, maxSolo: 16 };
 export const CHECK_TEXT = ['', 'its size', 'its header', 'its title', 'its tempo', 'its length', 'its key, octave or level',
   'too many notes, octave shifts, phrases or solos', 'a note of the play track', 'a note of the band', 'an octave shift',
-  'an OP phrase', 'a FREE SOLO', 'its identity', 'it is one of the built-in songs'];
+  'an OP phrase', 'a FREE SOLO', 'its identity'];
 
 const T96 = (b, what) => {
   const v = Math.round(b * 96);
@@ -72,7 +72,7 @@ export function packSong(t) {
 }
 
 // kf_lib.h's kl_check: 0 if the FM-1 can play it, else what is wrong first (CHECK_TEXT)
-export function checkSong(b, builtinHashes = []) {
+export function checkSong(b) {
   const n = b.length, v = new DataView(b.buffer, b.byteOffset, b.byteLength), u16 = o => v.getUint16(o, true), i8 = o => v.getInt8(o);
   if (n < VHS.head || n > VHS.max || n % 4) return 1;
   if (v.getUint32(0, true) !== VHS.magic || b[4] !== 1 || b[5] !== VHS.head || u16(6) !== n) return 2;
@@ -114,7 +114,6 @@ export function checkSong(b, builtinHashes = []) {
   }
   for (let i = 0; i < np; i++, p += 4) if (u16(p) > u16(p + 2)) return 11;
   for (let i = 0; i < ns; i++, p += 4) if (u16(p) >= u16(p + 2)) return 12;
-  if (builtinHashes.includes(u16(40))) return 14;
   return 0;
 }
 
@@ -129,7 +128,8 @@ export function crc32(b) {
 }
 
 // the link (kf_lib.h): a frame F0 7D 56 48 cmd <body packed 7-bit, LSB first> F7; the body: seq, bytes, ~sum
-export const LINK = { HELLO: 1, BEGIN: 2, DATA: 3, COMMIT: 4, DELETE: 5 };
+export const LINK = { HELLO: 1, BEGIN: 2, DATA: 3, COMMIT: 4, DELETE: 5, SONGS: 6, LIST: 7 };
+export const LINK_VERSION = 2, LIST_RESET = 255;                   // (kf_lib.h KL_VERSION; LIST: as it came)
 export const STATUS_TEXT = ['OK', 'the FM-1 is in a song: go back to the song list', 'it did not understand',
   'the song is too big', 'out of order', 'the song arrived damaged', 'the FM-1 found something wrong in the song',
   'the flash would not keep it', 'no room there without deleting another song',
@@ -157,15 +157,25 @@ export function linkParse(f) {
   if (d.length < 3 || (~d.slice(0, -1).reduce((a, x) => a + x, 0) & 0xFF) !== d[d.length - 1]) return null;
   return { cmd: f[4] & 0x3F, seq: d[0], status: d[1], bytes: d.slice(2, -1) };
 }
-// HELLO's answer: the FM-1's slots
+// HELLO's answer: what the FM-1 is (own: the list is the player's own, not as it came)
 export function parseHello(x) {
-  const r = { version: x[0], nslot: x[1], max: x[2] | x[3] << 8, chunk: x[4] | x[5] << 8, slot: x[6] | x[7] << 8, safe: !!(x[8] & 1),
-              builtin: [], slots: [] };
-  let o = 10;
-  for (let i = 0; i < x[9]; i++, o += 2) r.builtin.push(x[o] | x[o + 1] << 8);
-  for (let i = 0; i < r.nslot; i++, o += 22) {
-    r.slots.push({ used: x[o], hash: x[o + 1] | x[o + 2] << 8, level: x[o + 3], len: x[o + 4] | x[o + 5] << 8,
+  return { version: x[0], nslot: x[1], max: x[2] | x[3] << 8, chunk: x[4] | x[5] << 8, slot: x[6] | x[7] << 8,
+           safe: !!(x[8] & 1), own: !!(x[8] & 2), nbuiltin: x[9] };
+}
+// a SONGS answer: how many there are, from which, and up to eight of them
+export function parseSongs(x) {
+  const r = { total: x[0], from: x[1], songs: [] };
+  for (let o = 2; o + 22 <= x.length; o += 22) {
+    r.songs.push({ used: x[o], hash: x[o + 1] | x[o + 2] << 8, level: x[o + 3], len: x[o + 4] | x[o + 5] << 8,
                    title: String.fromCharCode(...x.slice(o + 6, o + 22)).replace(/\0.*$/s, '') });
   }
   return r;
 }
+// a LIST answer: every song's key, in the list's order (own: not a built-in one; off: not shown); and the bytes that
+// ask for a list like it
+export function parseList(x) {
+  const r = [];
+  for (let i = 0; i < x[0]; i++) r.push({ hash: (x[1 + 2 * i] | x[2 + 2 * i] << 8) & 0x3FFF, own: !!(x[2 + 2 * i] & 0x40), off: !!(x[2 + 2 * i] & 0x80) });
+  return r;
+}
+export const listBytes = (keys) => [keys.length, ...keys.flatMap(k => { const v = k.hash | (k.own ? 0x4000 : 0) | (k.off ? 0x8000 : 0); return [v & 255, v >> 8]; })];

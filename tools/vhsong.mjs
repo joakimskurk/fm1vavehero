@@ -12,7 +12,6 @@ import { join, basename } from 'node:path';
 import { songTables, packSong, checkSong, CHECK_TEXT, VHS, crc32, linkFrame, LINK, span } from './vhsong_lib.mjs';
 import { ROOT, R, SONG_FILES, IMPORT_SRC } from './ref_import.mjs';
 
-const BUILTIN = SONG_FILES.map(f => R.importSong(R.parseMidi(new Uint8Array(readFileSync(join(ROOT, 'songs', f)))), f).song.hash);
 const hex = a => Array.from(a, x => x.toString(16).padStart(2, '0').toUpperCase()).join(' ');
 
 function make(path) {
@@ -26,7 +25,7 @@ function make(path) {
 const [cmd, ...args] = process.argv.slice(2);
 if (cmd === 'pack' && args.length === 2) {
   const { song, report, data } = make(args[0]);
-  const e = checkSong(data, BUILTIN);
+  const e = checkSong(data);
   for (const k of ['info', 'warn']) for (const line of report[k] || []) console.log(`${k === 'warn' ? 'warning' : 'info'}: ${line}`);
   console.log(`${song.title}: ${data.length} B of ${VHS.max} (${span(data.length)} slot${span(data.length) > 1 ? 's' : ''}), hash ${song.hash}` +
               (e ? `: the FM-1 would refuse it: ${CHECK_TEXT[e]}` : ''));
@@ -65,15 +64,16 @@ ${IMPORT_SRC}
 })();
 ${lib}
 // a .mid (its bytes) as the FM-1 would take it: what the import said, the song, and the check (0: fine)
-function makeSong(bytes, fileName, builtinHashes) {
+function makeSong(bytes, fileName) {
   const { song, report } = VH_IMPORT.importSong(VH_IMPORT.parseMidi(bytes), fileName);
   const chart = VH_IMPORT.buildChart(song).notes;
   const tables = songTables(song, chart, fileName);
   const data = packSong(tables);
   return { song, report, data, title: fm1Title(tables.title), hash: tables.hash, level: tables.level,
-           notes: tables.chart.length, band: tables.band.length, check: checkSong(data, builtinHashes || []) };
+           notes: tables.chart.length, band: tables.band.length, check: checkSong(data) };
 }
-return { VHS, CHECK_TEXT, STATUS_TEXT, LINK, makeSong, checkSong, packSong, fm1Title, span, crc32, linkFrame, linkParse, parseHello };
+return { VHS, CHECK_TEXT, STATUS_TEXT, LINK, makeSong, checkSong, packSong, fm1Title, span, crc32, linkFrame, linkParse, LINK_VERSION, LIST_RESET,
+         parseHello, parseSongs, parseList, listBytes };
 })();
 `;
   const dst = join(ROOT, 'web/vhsong.js');

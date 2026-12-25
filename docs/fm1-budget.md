@@ -1,7 +1,7 @@
 # Does it all fit on the FM-1? Memory, CPU and graphics
 
-**Short answer: yes.** The memory has plenty of room for the engine, the graphics, the twelve built-in songs (eight in
-0.5) and about 20 more, 8 of your own songs and all the scores.
+**Short answer: yes.** The memory has plenty of room for the engine, the graphics, the fourteen built-in songs (eight in
+0.5) and about 20 more, 18 of your own songs and all the scores.
 The graphics cost little. The audio is the tight part. As it is in the reference, it sits on the edge, but with fixed
 limits it ends up around 30 % of the chip.
 
@@ -18,7 +18,7 @@ of this page).
 | RAM (`.data` + `.bss`) | 96 KB |
 | Pool (large buffers) | 336 KB |
 | Stack | 24 KB |
-| Storage | settings 4 KB, 8 blobs of 4 KB, 8 slots of 16 KB |
+| Storage | settings 4 KB, 8 blobs of 4 KB, 18 slots of 16 KB (Dinghy's own: 8) |
 | Audio | 256 frames every 5.8 ms. The rule is to stay under half (2.9 ms). |
 | Cores | One for the app. Dinghy does not give the app the second one, and some units have reported problems with it. |
 | Compute | In fm1-emu the chip does about 240 million instructions per second: 8.7 M/s was 3.6 % in Star Distroyer. That gives about 5400 instructions per audio frame. |
@@ -32,8 +32,8 @@ of this page).
 | The title screen's image above the horizon (240 × 148, RGB565) | flash | 69 KB. The floor below the horizon is drawn live. |
 | The sky above the highway (240 × 20, RGB565, D10) | flash | 9.6 KB |
 | Wave tables and curves (tanh, bitcrush) | flash | about 10 KB |
-| Built-in songs, 8 bytes per note | flash | 3–16 KB a song: FIRST LIGHT 3 KB, ENGINE TOUR 16 KB, YOZORA SPARK 15 KB. **The twelve are 129 KB** (the eight in 0.5, 94 KB). |
-| **Total flash** | | **327 KB of 568** (measured, with the twelve songs; 290 KB with the eight), room for about 20 more songs |
+| Built-in songs, 8 bytes per note | flash | 3–16 KB a song: FIRST LIGHT 3 KB, ENGINE TOUR 16 KB, YOZORA SPARK 15 KB. **The fourteen are 145 KB** (the eight in 0.5, 94 KB). |
+| **Total flash** | | **About 345 KB of 568** (327 KB measured with twelve songs, 290 KB with the eight), room for about 20 more songs |
 | Game state, voices, MIDI MODE buffer (one bar), LINK | RAM | about 15 KB of 96 |
 | Screen canvas | pool | 59 KB (240 × 124, two strips) or 113 KB (the whole screen) |
 | Tempo delay, dotted eighth down to 80 BPM, mono | pool | about 50 KB |
@@ -41,7 +41,8 @@ of this page).
 | Gated reverb and chorus | pool | about 24 KB |
 | **Total pool** | | **about 165–220 KB of 336** |
 | Scores and medals: 4 bytes per song (its hash and level, and the accuracy) | settings or one blob | under 1 KB for 40 songs (one level each, D12) |
-| Your own songs (D20) | slots | 8 × 16 KB, a song in one or two: up to about 4000 notes, the play track and the band together. ENGINE TOUR packed this way takes 15.9 KB, one slot |
+| Your own songs (D20, D22) | slots | 18 × 16 KB, a song in one or two: up to about 4000 notes, the play track and the band together. ENGINE TOUR packed this way takes 15.9 KB, one slot |
+| Your song list (D22) | blob 0 | 130 bytes: the order, and which built-in songs are shown |
 | The song that plays or comes in (D20) | pool | 32 KB, one buffer: the chart is played where it lies |
 
 The play track of one song (about 200 notes) takes about 2.5 KB of RAM while it is played. The band is read straight from flash.
@@ -148,7 +149,7 @@ The renders are identical byte for byte (the engine tour, the worst case, 60 s o
 the test scripts are identical pixel for pixel.
 
 The sound is checked against the reference: all 25 patches and 4 drum kits are within 1.5 dB and 25 % brightness,
-most within 0.3 dB. Every fourth bar of the first 30 seconds of all twelve songs is within 1.1 dB, except the verses of
+most within 0.3 dB. Every fourth bar of the first 30 seconds of all fourteen songs is within 1.1 dB, except the verses of
 KIRAMEKI RUSH and YOZORA SPARK, up to 3.0 dB louder: there FM EP and BELL EP repeat the same notes fast, and how their
 phases meet differs by chance (D8). Checked by `tests/run_vavehero.sh`, with those windows in `tests/kf/parity-allow.txt`.
 

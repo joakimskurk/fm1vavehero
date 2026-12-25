@@ -472,7 +472,7 @@ turns the file into the chart the firmware plays, in the browser, with the brows
 (`web/vhsong.js`, made by `tools/vhsong.mjs web` from the reference and `tools/vhsong_lib.mjs`), and sends it over the
 same USB MIDI port the installer uses, as SysEx (`firmware/src/kf_lib.h`: HELLO, BEGIN, DATA, COMMIT, DELETE). The
 FM-1 keeps up to eight songs in Dinghy's slots (16 KB each; a song over that takes two side by side), and lists them
-after the built-in songs, with violet numbers. A song sent again with the same title replaces itself. The best scores
+after the built-in songs, with violet numbers. (18 songs, in the player's own order, since D22.) A song sent again with the same title replaces itself. The best scores
 of a song are kept by its identity and level, as for the built-in songs.
 
 The song (VHS1) is the firmware's own tables, little-endian, with a 64-byte header, so it is played where it lies, in
@@ -527,7 +527,7 @@ rests, a chorus to sing, around a minute and a bit. The EASY songs keep to one o
 a bar; the MED ones add syncopation, chords of two and an octave shift or two. Their levels come from their notes over
 time (D13), like every song's: BUBBLE HOP 1.5, PIXEL PARADE 1.5, COMET RALLY 2.5, GHOST PARTY 2.5. (A first VICTORY
 LAP, an anthem at 96 BPM, and MANGO MOON, tropical pop at 104, were too slow and long-drawn: replaced before a
-release.)
+release. They came back beside the new ones in D22.)
 
 The song list now goes from the easiest song to the hardest (by level, then by its rating), so a new player finds
 the easy ones at the top: FIRST LIGHT, BUBBLE HOP, PIXEL PARADE, CHROME HORIZON, COMET RALLY, NEON CARRIER, GHOST
@@ -545,3 +545,46 @@ starts.
 **Checked by.** `tests/kf/kf_game_test.c` (every song on autoplay at 100 %, the list's levels in order),
 `tests/reference.cjs` (the same in the browser version), `tests/run_vavehero.sh` (every song's first 30 s against the
 reference's sound), `tests/kf/old_save.py` (a 0.5 save read into 32 places: its settings and results kept).
+
+## D22 (2026-12-25): the song list is the player's
+
+**Decision.** The install page shows the whole song list on the FM-1, and the player changes all of it there: swap any
+song for a MIDI file, the built-in ones too, take songs out, put them back, move them. The FM-1 has 18 places for songs
+of your own (it had eight), more than there are built-in songs, so every one of them can be swapped.
+
+The FM-1 starts with fourteen built-in songs: VICTORY LAP (EASY) and MANGO MOON (MED), left out in D21, are back, since a
+player who does not like a song can now take it out. In order: FIRST LIGHT, VICTORY LAP, BUBBLE HOP, PIXEL PARADE,
+CHROME HORIZON, MANGO MOON, COMET RALLY, NEON CARRIER, GHOST PARTY, TURBO NOIR, ENGINE TOUR, DISCO VOLTAGE, KIRAMEKI
+RUSH, YOZORA SPARK. With 18 of your own that is 32, as many as the FM-1 keeps best results for. Below the last row of
+its song list the FM-1 says where to change it: "ADD OR SWAP SONGS AT" and the page's address. (Not in the browser
+version, which loads a `.mid` on its own page.)
+
+The built-in songs stay in the firmware. Taking one out only hides it, so it can always be put back, and **Back to the
+original list** undoes everything but the songs sent. A song of your own that is removed is deleted.
+
+The list is kept in flash (blob 0) as an order of keys, one for each song: its hash, whether it is your own, whether it
+is hidden (`kf_lib.h`: `kl_list_t`, `kl_order_build`). Each song is there once whatever the saved list holds: a key
+without a song is passed over, and a song the list does not name comes last. So a song just sent shows up at the end,
+and so will a built-in song that is new in a later version. Without a saved list the songs are as before: the built-in
+ones, then your own.
+
+The link's version is 2: SONGS reads every song in pages, LIST reads, sets or resets the list. HELLO no longer carries
+the slots. The page says so if the VaveHero on the FM-1 is older. A song with the same notes to play as a built-in one
+is no longer refused, so a remix of a built-in song can take its place.
+
+**Safe.** As in D20. After a start that crashed, the saved list is not read either: the FM-1 shows the built-in songs
+as they came, and the only change it takes is a slot emptied or the list put back as it came. While a song plays the
+list cannot be changed (BUSY). The 18 slots fill FL_DATA (0x97000 to 0xDEFFF); the update's staging area starts after
+it, at 0xE0000. Other firmwares keep their data in the same area, as before with eight slots: what they find there
+that is not theirs they must pass over, and so does VaveHero.
+
+**Why.** The user, 2026-12-25: the song list should be as open as possible, and one should be able to change out every
+song. Players who have learned the built-in songs, or do not care for them, can make VaveHero their own.
+
+**Connect.** Connect on the page stayed off after an install until the page was loaded again; it now comes back on.
+The page also asks the browser for its MIDI ports anew if it does not find the FM-1, and says so when it is unplugged.
+
+**Checked by.** `tests/kf/kf_lib_test.c` (the list set, saved, read back, reset, refused in a song and in the safe
+start; 20,000 random saved lists, each song there once), `tests/kf/own_app.mjs` (the whole app: the tune first, alone,
+no song at all, the list as it came), `tests/kf/own_page.mjs` (the page in Chromium: move, drag, take out, put back,
+swap, every built-in song out, reset, Send all, and Connect after an install that stopped and after a replug).

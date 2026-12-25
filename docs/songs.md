@@ -6,14 +6,16 @@ synthwave style ([D3](DECISIONS.md), [D4](DECISIONS.md)).
 
 The built-in songs are made exactly this way and work as templates (they can also be downloaded from the reference).
 From the next version on they are listed from the easiest to the hardest, as here ([D21](DECISIONS.md)). Released VaveHero (0.5) has
-eight of them; the four marked *next version* are built but not released yet:
+eight of them; the six marked *next version* are built but not released yet:
 
 | File | Song | What it shows |
 |---|---|---|
 | [`first-light.mid`](../songs/first-light.mid) | FIRST LIGHT, 96 BPM, EASY | The simple one: five white keys, BELL EP, SUB bass and STRINGS |
+| [`victory-lap.mid`](../songs/victory-lap.mid) | VICTORY LAP, 96 BPM, EASY, *next version* | **An anthem on brass and strings in B flat:** a fanfare over timpani, a verse over the strings, a chorus with a marching snare, a quiet bridge on a glockenspiel (BELL), and the last chorus with the glockenspiel two octaves over the tune. The player's voice is BRASS. Long notes, one at a time, inside one octave. |
 | [`bubble-hop.mid`](../songs/bubble-hop.mid) | BUBBLE HOP, 132 BPM, EASY, *next version* | **A bouncy platform-game tune in C, with a shuffle:** the tune bounces like a ball (a note, the same note again on the swung eighth, a step away), bubbles on PLUCK answer it, the chorus hops down and up the steps with the bubbles echoing each hop, and a square lead joins the second time round. A PULSE bass, TINE on the backbeat, swung hi-hats. The player's voice is GLASS. Two or three short notes a bar. |
 | [`pixel-parade.mid`](../songs/pixel-parade.mid) | PIXEL PARADE, 108 BPM, EASY, *next version* | **A chiptune march in C:** a triangle bass (SUB) on the oom-pah, square arpeggios, a square lead with the hook in the intro and answers in the second verse, a parade's snare, and a jingle to end on. Quarter and half notes, one at a time. |
 | [`chrome-horizon.mid`](../songs/chrome-horizon.mid) | CHROME HORIZON, 104 BPM, MED | **A full synthwave song in D minor:** intro, verse, pre-chorus, dirty choruses with DIRT BASS, DIRT drums and FUZZ LEAD, a breakdown that is a FREE SOLO (bars 25–28), and a final chorus an octave up with FUZZ as the player's voice. The play track is written in D minor, and the import moves it 5 semitones down to white keys. |
+| [`mango-moon.mid`](../songs/mango-moon.mid) | MANGO MOON, 104 BPM, MED, *next version* | **Tropical pop in G:** a marimba (BELL) on a skipping figure from the first bar, a bouncing FM BASS on the tresillo, TINE chords, rimshots and claps, a verse that swings down on the 3-3-2, a chorus an octave up that skips on the sixteenths, and a FREE SOLO over the marimba. The player's voice is GLASS. |
 | [`comet-rally.mid`](../songs/comet-rally.mid) | COMET RALLY, 150 BPM, MED, *next version* | **A race in C:** the start lights first (three beeps and a high one on SAW LEAD), then an FM BASS on driving octaves and gated drums, a verse on the 3-3-2, a chorus an octave up over a SUPERSAW and a SQUARE arpeggio, a FREE SOLO for the boost (bars 21–24), the chorus again, and the beeps at the finish. The player's voice is BRASS. |
 | [`neon-carrier.mid`](../songs/neon-carrier.mid) | NEON CARRIER, 112 BPM, MED | Octave shifts, chords and patch changes between the sections |
 | [`ghost-party.mid`](../songs/ghost-party.mid) | GHOST PARTY, 124 BPM, MED, *next version* | **A haunted dance in E minor:** an ORGAN, a walking FM BASS, a theremin (SQUARE LEAD) in the intro and the bridge, jungle toms, a verse that tiptoes on the eighths, a chorus to sing, "boo!" stabs in the bridge and the last chorus an octave up. The player's voice is FUZZ, a surf guitar's. |
@@ -201,16 +203,25 @@ sends it to the FM-1 over USB ([D20](DECISIONS.md)). So a song that works in the
 the FM-1.
 
 1. Install VaveHero from the page, and leave the FM-1 on its song list (not in a song).
-2. Press **Connect**: the page shows the songs on the FM-1.
-3. Pick your `.mid` files. Each one shows what the import found, its level and its size.
-4. Press **Send**. The song comes after the built-in ones, with a violet number. Send a song again (the same title)
-   and it replaces itself.
+2. Press **Connect**: the page shows the whole song list on the FM-1, the built-in songs too.
+3. Pick your `.mid` files under **Add MIDI files**. Each one shows what the import found, its level and its size.
+4. Press **Send**. The song comes last in the list, with a violet number. Send a song again (the same title) and it
+   replaces itself.
+
+The list is yours ([D22](DECISIONS.md)), and the FM-1 follows as you change it on the page. The FM-1 shows the page's
+address below the last row of its song list.
+
+- **Swap** puts a MIDI file in a song's place, a built-in one too. You can swap them all.
+- **Remove** takes a song out. A built-in song is only hidden: it is listed below, and **Put back** brings it back. A
+  song of your own is deleted, so keep its MIDI file.
+- **▲ ▼**, or drag a song, to change the order.
+- **Back to the original list** brings every built-in song back in its place, with your own after them.
 
 What fits on the FM-1:
 
 | | |
 | --- | --- |
-| songs of your own | 8 places; a song over 16 KB takes two side by side (the page shows each song's size) |
+| songs of your own | 18 places; a song over 16 KB takes two side by side (the page shows each song's size) |
 | a song | up to 32 KB: about 4000 notes, the play track and the band together |
 | the play track | up to 1024 notes, 48 octave shifts, 64 OP phrases, 16 FREE SOLOs |
 | length and tempo | up to 680 beats (over 5 minutes at 120 BPM), 30 to 300 BPM |
@@ -220,6 +231,6 @@ A song that does not fit is not sent: the page says what is wrong. A long song p
 of eight ten times a second, slows the screen down; the band and the judging keep their time even then. Without the page:
 `node tools/vhsong.mjs pack my-song.mid my-song.vhs` prints the import's report and whether the FM-1 would take it.
 
-Your songs stay when you install a new version of VaveHero. Another firmware may write over them, so keep your MIDI
-files. If the FM-1 ever crashes as it starts, it starts without your songs the next time (the page says so, and can
-remove them all).
+Your songs and your list stay when you install a new version of VaveHero. Another firmware may write over them, so keep your MIDI
+files. If the FM-1 ever crashes as it starts, it starts with the original list, without your songs, the next time (the page
+says so, and can remove them all).

@@ -352,34 +352,37 @@ static void ks_splash(uint32_t ms, const char *version)
     ktextOut(&FONT_S, 236 - ktw(&FONT_S, version), 0, version, K_DIM, K_OUT, 1);
 }
 
-/* the song list: n songs (the built-in ones first, then your own: D20, their numbers violet), MIDI MODE after them */
+/* the song list: n songs in the player's order (D22; your own, D20, with violet numbers), MIDI MODE after them */
 typedef struct {
-    uint32_t sel, speed, spread, tone, n, nbuilt;
+    uint32_t sel, speed, spread, tone, n;
     const kl_info_t *info;                       /* (kf_lib.h) */
-    int32_t best[KF_NSONG + KL_NOWN];            /* acc10, -1 none */
+    int32_t best[KL_NALL];                       /* acc10, -1 none */
     uint32_t mm_mode, ms;
 } ks_menu_t;
+#define KS_NHINT 3u
 static void ks_songs(const ks_menu_t *m, const char *tone)
 {
+    static const char *const HINT[KS_NHINT] = {"ADD OR SWAP SONGS AT", "joakimskurk.github.io", "/fm1vavehero"};   /* below the last row (D22) */
     static const char *const KN[4] = {"KEYS", "TONE", "SPEED", "MIX"}, *const KM[4] = {"MODE", "TONE", "BPM", "MIX"};   /* (KEYS: D19) */
-    uint32_t total = m->n + 1u, top, r;
+    uint32_t total = m->n + 1u, rows = total + KS_NHINT, top, r;
     char s[40], *p;
     ks_night(m->ms);
     p = knum(s, m->sel + 1u, 2); p = kput(p, "/"); knum(p, total, 2);
     ks_header(0, "SONGS", m->spread ? "SPREAD" : s, -1, m->spread ? K_AMBER : K_DIM);
     top = m->sel < 2u ? 0u : m->sel - 2u;
-    if (total > 6u && top > total - 6u) top = total - 6u;
-    if (total <= 6u) top = 0;
-    for (r = 0; r < 6u && top + r < total; r++) {
+    if (rows > 6u && top > rows - 6u) top = rows - 6u;
+    if (rows <= 6u) top = 0;
+    for (r = 0; r < 6u && top + r < rows; r++) {
         uint32_t i = top + r, sel = i == m->sel;
         int32_t y = 22 + (int32_t)r * 20, best, medals, k;
+        if (i >= total) { ktext(&FONT_S, 33, y, HINT[i - total], i == total ? K_DIM : K_VIOLET); continue; }
         if (sel) ks_selbar(2, y - 1, 236, 19);
         if (i == m->n) {
             ktext(&FONT_S, 9, y, "MI", K_CYAN); ktext(&FONT_S, 33, y, "MIDI MODE", sel ? K_CYAN : K_TEXT); ktextR(&FONT_S, 236, y, "DAW", K_DIM);
             continue;
         }
         knum(s, i + 1u, 2);
-        ktext(&FONT_S, 9, y, s, sel ? K_CYAN : i >= m->nbuilt ? K_VIOLET : K_MUTE);
+        ktext(&FONT_S, 9, y, s, sel ? K_CYAN : m->info[i].own ? K_VIOLET : K_MUTE);
         ktext(&FONT_S, 33, y, m->info[i].title, K_TEXT);
         best = m->best[i];
         if (best < 0) { ktextR(&FONT_S, 236, y, "NEW", K_CYAN); continue; }

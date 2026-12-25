@@ -34,7 +34,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 BLOCKS, BLK, KEEP = 20, 0x30, 0x2F
-SONGS_FROM = (0, 6)                                 # the first release with your own songs (D20), and twelve built-in songs (D21)
+SONGS_FROM = (0, 6)                                 # the first release with your own songs (D20), and fourteen built-in songs (D21, D22)
 OLD_NSONG = 8                                       # the built-in songs before it
 WORDS = {8: "eight", 9: "nine", 10: "ten", 11: "eleven", 12: "twelve", 13: "thirteen", 14: "fourteen", 15: "fifteen", 16: "sixteen"}
 PICTURES = {"assets/vavehero-logo.png": "logo.png", "docs/screens/splash.gif": "splash.gif",
