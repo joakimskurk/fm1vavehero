@@ -69,8 +69,7 @@ platform (0.5 at first, 0.6.1 now) that is tested on the host, in fm1-emu and on
 - [x] Two EXP songs and two more: KIRAMEKI RUSH and YOZORA SPARK (arcade J-pop, EXP), TURBO NOIR (outrun) and
       DISCO VOLTAGE (French house), both HARD
 - [x] D21: more EASY and MED songs, after the first review: BUBBLE HOP and PIXEL PARADE (EASY), COMET RALLY and GHOST
-      PARTY (MED), playful, each with a sound of its own; the list from the easiest song to the hardest. Built, not
-      released yet
+      PARTY (MED), playful, each with a sound of its own; the list from the easiest song to the hardest (0.6)
 - [ ] MIDI import: tempo changes, and a keyswitch note to override the automatic octave shifts
 - [x] Sound check: renders of the reference as the ground truth for the port, as in RoboSeq (`tools/ref_tour.cjs`, `tests/kf/parity.py`)
 
@@ -103,11 +102,11 @@ but the audio is the tight part, so it is measured first.
       real FM-1.
 - [x] Note maps in firmware, and the best result in flash (AUTO is not saved)
 - [x] Your own songs from the install page (D20): a `.mid` sent over USB into the slots, checked by the FM-1 before it
-      is saved and every time it is read, listed after the built-in songs. Built, not released yet: first, a switch
-      from it to another firmware must be proven safe on a real FM-1
+      is saved and every time it is read, listed after the built-in songs (0.6: a switch from it to
+      another firmware tried on a real FM-1 first, 2026-12-25)
 - [x] The song list is the player's (D22): the page shows all of it, and any song, a built-in one too, can be swapped,
       taken out, put back or moved; room for 18 songs of your own, after 14 built in (VICTORY LAP and MANGO MOON are
-      back); the page's address below the list on the FM-1. Built, not released yet
+      back); the page's address below the list on the FM-1 (0.6)
 - [ ] The game engine is ready for LINK from the first version: START, clock and score go through one module
 - [x] Host tests (`make test`) and `.fwsc` with attestation in CI
 - [ ] fm1-emu in strict mode, and a calibration screen for the latency

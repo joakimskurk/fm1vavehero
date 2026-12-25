@@ -15,9 +15,8 @@ VaveHero takes this to the FM-1. Notes come down a neon highway, you play them o
 show what is coming, and a synthwave band plays along.
 
 > **A beta.** It has been played on a real FM-1, and it is tested in CI and in an FM-1 emulator, but it is still
-> new: install it at your own risk. Its eight songs are generated demo songs, made to try the game out; real songs are
-> welcome. The next version has fourteen, with more EASY and MED songs ([D21](docs/DECISIONS.md)); they can be played
-> in the browser version already. **Testers wanted:** have an FM-1? Tell us how it went in
+> new: install it at your own risk. Its fourteen songs are generated demo songs, made to try the game out; real songs
+> are welcome, and you can swap any of them for your own. **Testers wanted:** have an FM-1? Tell us how it went in
 > an [issue](https://github.com/joakimskurk/fm1vavehero/issues).
 
 <p align="center"><img src="docs/screens/splash.gif" width="360" alt="The title screen: the chrome logo VAVEHERO over a striped sun and mountains, and the game's highway as the road into the sunset"></p>
@@ -75,8 +74,8 @@ A song is an ordinary MIDI file: channel 1 is the part you play, and the other c
 the browser version to get a report and play it right away. How to make one: [docs/songs.md](docs/songs.md). The
 built-in songs in [songs/](songs/) work as templates.
 
-In the next version the FM-1's song list is yours: connect it to the install page, swap any song for your own, the
-built-in ones too, take songs out and change the order ([D20, D22](docs/DECISIONS.md)). It is not released yet.
+The FM-1's song list is yours: connect it to the [install page](https://joakimskurk.github.io/fm1vavehero/#own), swap
+any song for your own, the built-in ones too, take songs out and change the order ([D20, D22](docs/DECISIONS.md)).
 
 Made one you like? Send it in, in an [issue](https://github.com/joakimskurk/fm1vavehero/issues) or a pull request to
 `songs/`, and it may become one of the built-in songs. Only songs of your own, not covers, and say that it may be
