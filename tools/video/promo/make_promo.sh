@@ -33,3 +33,6 @@ film() {
         -c:v libx264 -preset medium -crf 18 -profile:v high -color_primaries bt709 -color_trc bt709 -colorspace bt709 -c:a aac -b:a 256k -movflags +faststart -shortest "VaveHero-promo-$1.mp4"
 }
 film wide 1920 1080; film phone 1080 1920
+# The Firmware Hub's (fmhub.json's "video"): the wide one, 30 frames a second and some 25 MB
+ffmpeg -v error -y -i VaveHero-promo-wide.mp4 -vf "hqdn3d=4:3:6:6,format=yuv420p" -r 30 -c:v libx264 -preset medium -crf 28 -profile:v high \
+    -color_primaries bt709 -color_trc bt709 -colorspace bt709 -c:a aac -b:a 160k -movflags +faststart ../../docs/video/promo.mp4

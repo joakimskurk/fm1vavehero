@@ -1,7 +1,7 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 Joakim (joakimskurk)
-# The video (fmhub.json's "video", the site): a minute of VaveHero as it runs on an FM-1, recorded in fm1-emu from
+# The gameplay video (the site; the hub shows the promo film, tools/video/promo): a minute of VaveHero as it runs on an FM-1, recorded in fm1-emu from
 # the release package itself, unchanged. The title screen, the song list, then a song played on the keys from start
 # to its results: every note pressed on time by a key script (tools/video/video_keys.c), not AUTO, so what the
 # firmware shows and plays is what a player's presses get. The screen, the sound and the key LEDs are fm1-emu's.
