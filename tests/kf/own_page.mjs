@@ -122,6 +122,7 @@ const connect = async (what, want = 'Connected.', ms = 15000) => {
 await page.goto(url);
 await page.locator('#own').scrollIntoViewIfNeeded();
 check(await until(async () => !(await page.locator('#ownGo').isDisabled()), 'Connect'), 'the page: Connect is there');
+check((await page.locator('a[href="#own"]:visible').count()) === 3, 'the page links to the song list: at the top, in the facts, by the songs');
 check(await connect('connected'), `connect: "${await status()}"`);
 let s = await slots();
 check((await titles()) === BUILT.join() && s[0] === '01 FIRST LIGHT EASY · built in' && s[N - 1] === `${N} YOZORA SPARK EXP · built in` &&
@@ -279,7 +280,7 @@ if (oldSite) {
   await page.goto(`http://127.0.0.1:${old.address().port}/`);
   await page.waitForTimeout(500);
   check(await page.locator('#ownSection').isHidden() && await page.locator('#ownLink').isHidden() &&
-        await page.locator('#go').isVisible() && !(await page.locator('a[href="#own"]').isVisible()),
+        await page.locator('#go').isVisible() && (await page.locator('a[href="#own"]:visible').count()) === 0,
         'a release without your songs (0.5): no song library, no link to it, Install as before');
   old.close();
 }

@@ -14,6 +14,9 @@ to happen.
 VaveHero takes this to the FM-1. Notes come down a neon highway, you play them on the white keys while the key LEDs
 show what is coming, and a synthwave band plays along.
 
+**Play your own songs:** connect the FM-1 to [the VaveHero page](https://joakimskurk.github.io/fm1vavehero/#own) and
+swap any of the fourteen songs for your own MIDI file. [How it works](#your-own-songs).
+
 > **A beta.** It has been played on a real FM-1, and it is tested in CI and in an FM-1 emulator, but it is still
 > new: install it at your own risk. Its fourteen songs are generated demo songs, made to try the game out; real songs
 > are welcome, and you can swap any of them for your own. **Testers wanted:** have an FM-1? Tell us how it went in
@@ -70,12 +73,23 @@ Every button and knob, the scoring and the browser's keys on one page:
 
 ## Your own songs
 
+The FM-1's song list is yours:
+
+1. Leave the FM-1 on its song list, connected with a USB cable.
+2. Open [the VaveHero page](https://joakimskurk.github.io/fm1vavehero/#own) in Chrome or Edge and press **Connect**. You
+   see every song on your FM-1.
+3. **Swap** any song for your own MIDI file, the built-in ones too. Or add songs, take them out, put them back and change
+   the order. The FM-1 follows as you go.
+
+<p align="center"><img src="docs/screens/fw-own.png" width="200" alt="The end of the song list: ADD OR SWAP SONGS AT joakimskurk.github.io/fm1vavehero"><br>
+<sub>The FM-1 says so too, at the end of its song list</sub></p>
+
+There is room for 18 songs of your own, fewer if they are long. They stay on the FM-1 when it is switched off, and a
+built-in song you take out is never lost ([D20, D22](docs/DECISIONS.md)).
+
 A song is an ordinary MIDI file: channel 1 is the part you play, and the other channels are the band. Load it into
 the browser version to get a report and play it right away. How to make one: [docs/songs.md](docs/songs.md). The
 built-in songs in [songs/](songs/) work as templates.
-
-The FM-1's song list is yours: connect it to the [install page](https://joakimskurk.github.io/fm1vavehero/#own), swap
-any song for your own, the built-in ones too, take songs out and change the order ([D20, D22](docs/DECISIONS.md)).
 
 Made one you like? Send it in, in an [issue](https://github.com/joakimskurk/fm1vavehero/issues) or a pull request to
 `songs/`, and it may become one of the built-in songs. Only songs of your own, not covers, and say that it may be

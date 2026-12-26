@@ -1,11 +1,12 @@
 {
-  "what": "A rhythm game: notes come down a neon highway, you play them on the white keys while the key LEDs show what comes next, and a synthwave band plays along, every sound made on the FM-1. Fourteen songs from EASY to EXP, FREE SOLO parts, and MIDI MODE for a DAW.",
+  "what": "A rhythm game: notes come down a neon highway, you play them on the white keys, and a synthwave band plays along, every sound made on the FM-1. Fourteen songs from EASY to EXP, and you can swap any of them for your own MIDI file from your browser. FREE SOLO parts, and MIDI MODE for a DAW.",
   "author": "joakimskurk",
   "kinds": ["other"],
   "image": "docs/screens/card.png",
   "color": "#FF4FD8",
   "sounds": "none – all synthesised",
   "play": "https://joakimskurk.github.io/fm1vavehero/play.html",
+  "editor": "https://joakimskurk.github.io/fm1vavehero/#own",
   "cheat": "https://joakimskurk.github.io/fm1vavehero/cheat.html",
   "video": "https://raw.githubusercontent.com/joakimskurk/fm1vavehero/HEAD/docs/video/promo.mp4"
 }

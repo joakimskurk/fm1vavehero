@@ -44,7 +44,7 @@
   .hero img { display: block; width: 320px; max-width: 100%; height: auto; border: 1px solid var(--line);
               image-rendering: pixelated; }
   .lead { font-size: 18px; margin: 0 0 22px; }
-  .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 8px; }
+  .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 0 0 8px; }
   .fact { background: var(--panel); border-top: 3px solid var(--neon); padding: 10px 12px 12px; }
   .fact b { display: block; font-size: 26px; line-height: 1.1; color: var(--amber); }
   .fact span { display: block; color: var(--dim); font-size: 13px; line-height: 1.35; margin-top: 4px; }
@@ -156,6 +156,8 @@
   <h1><img src="screens/logo.png" width="960" height="200" alt="VaveHero"></h1>
   <p class="tag">A rhythm game for the M-VAVE FM-1.</p>
   <p class="tag hub">Install it here, or from <a href="https://thefirmwarehub.com/firmware/vavehero/">The Firmware Hub</a>.</p>
+  <p class="tag hub" id="ownTop"><b>Play your own songs:</b> swap any of the {{NSONG_WORD}} for your own MIDI file,
+    <a href="#own">here on this page</a>.</p>
 
   <p class="testers" role="note"><b>Testers wanted.</b> Have an FM-1? Try it and tell us how it went in an
     <a href="https://github.com/joakimskurk/fm1vavehero/issues/new?title=Tried+on+an+FM-1">issue on GitHub</a>.</p>
@@ -184,6 +186,7 @@
   <div class="facts">
     <div class="fact"><b>8</b><span>lanes, on the white keys C4–C5</span></div>
     <div class="fact"><b>{{NSONG}}</b><span>songs, EASY to EXP</span></div>
+    <div class="fact" id="ownFact"><b>18</b><span>places for <a href="#own">your own songs</a></span></div>
     <div class="fact"><b>29</b><span>synth sounds and drum kits</span></div>
   </div>
 
@@ -808,7 +811,7 @@ pick.addEventListener("dragleave", () => pick.classList.remove("over"));
 pick.addEventListener("drop", (e) => { e.preventDefault(); pick.classList.remove("over"); ownAdd([...e.dataTransfer.files]); });
 window.addEventListener("beforeunload", (e) => { if ((own.busy || own.dirty) && !writing) { e.preventDefault(); e.returnValue = "Saving on the FM-1. Do not close the page."; } });
 ownSay(navigator.requestMIDIAccess ? OWN.press : OWN.nomidi, navigator.requestMIDIAccess ? "" : "bad");
-if (!meta.songs) { $("ownSection").hidden = true; $("ownLink").hidden = true; }   /* (the package the page installs takes none) */
+if (!meta.songs) for (const id of ["ownSection", "ownLink", "ownTop", "ownFact"]) $(id).hidden = true;   /* (the package the page installs takes none) */
 ownRender();
 </script>
 </body>
