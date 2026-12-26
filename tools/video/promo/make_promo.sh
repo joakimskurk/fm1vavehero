@@ -36,3 +36,4 @@ film wide 1920 1080; film phone 1080 1920
 # The Firmware Hub's (fmhub.json's "video"): the wide one, 30 frames a second and some 25 MB
 ffmpeg -v error -y -i VaveHero-promo-wide.mp4 -vf "hqdn3d=4:3:6:6,format=yuv420p" -r 30 -c:v libx264 -preset medium -crf 28 -profile:v high \
     -color_primaries bt709 -color_trc bt709 -colorspace bt709 -c:a aac -b:a 160k -movflags +faststart ../../docs/video/promo.mp4
+ffmpeg -v error -y -ss 6 -i VaveHero-promo-wide.mp4 -frames:v 1 -vf scale=1280:720 -q:v 3 ../../docs/video/promo.jpg   # (its still, on the page)

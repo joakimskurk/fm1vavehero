@@ -588,3 +588,23 @@ The page also asks the browser for its MIDI ports anew if it does not find the F
 start; 20,000 random saved lists, each song there once), `tests/kf/own_app.mjs` (the whole app: the tune first, alone,
 no song at all, the list as it came), `tests/kf/own_page.mjs` (the page in Chromium: move, drag, take out, put back,
 swap, every built-in song out, reset, Send all, and Connect after an install that stopped and after a replug).
+
+## D23 (2026-12-26): the page has tabs, and My songs is where songs are managed
+
+**Decision.** The page is one page with four tabs: Home, Install, My songs and How to play. It had grown into one long
+page with the song list in the middle of it, and the song list is what a player comes back for.
+
+- The tab is in the address (`#home`, `#install`, `#own`, `#play`), so links, Back and a reload work, and the old links
+  still do (`#songs` is a place in My songs, `#video` one in How to play). They are one page and not four, so the FM-1
+  stays connected, and an install goes on, whichever tab is open; the bar shows both.
+- **My songs** has the FM-1's list on the left and the player's MIDI files on the right. Connect, what the FM-1 last said
+  and the room left stay in view. Swap offers the files on the page, or a new one. A file dropped on a song swaps it, a
+  file dropped anywhere else is added, and Send connects first if it has to.
+- **The files are kept in the browser** (IndexedDB) until they are taken off the page: the FM-1 cannot give a song back
+  as a MIDI file, and swapping back and forth should not mean looking for the file each time. Nothing is uploaded.
+  Without IndexedDB the page works as before and says the files are not kept.
+- **How to play** is the cheat sheet itself: `web/make_site.py` puts the sheet and its styles from `web/cheat.html` into
+  the page, so the controls are written once. `cheat.html` stays, for printing and for The Firmware Hub's link.
+
+A swap or a removal still asks before a song of the player's own leaves the FM-1 by a drop or by Remove. A built-in song
+is only hidden (D22), so it does not ask.

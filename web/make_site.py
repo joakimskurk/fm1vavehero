@@ -5,14 +5,15 @@
   index.html                    web/index.html with fm1pkg.js, fm1ota.js (SLOOP's, unchanged), vhsong.js (your own
                                 songs, D20: tools/vhsong.mjs web) and the metadata inlined: the installer (Web MIDI,
                                 Chrome or Edge), your songs on the FM-1 (shown from release 0.6 on, SONGS_FROM, and
-                                in every dev build), the number of built-in songs (eight before 0.6), the game, the
-                                controls, the links
+                                in every dev build), the number of built-in songs (eight before 0.6). Four tabs in
+                                one page (D23): Home, Install, My songs, How to play (web/cheat.html's sheet)
   firmware/vavehero-VER.fwsc    the package the page installs (its SHA-256 in the page: a damaged download is
                                 never offered)
   play.html                     the reference (reference/vavehero.html): the game in the browser, no FM-1 needed
   cheat.html                    the cheat sheet (web/cheat.html): the keys, the buttons, the scoring (fmhub.json's "cheat")
   screens/                      the pictures (assets/vavehero-logo.png, docs/screens, the link preview web/og.png)
-                                and the video (docs/video: tools/video/make_video.sh)
+                                and the videos (docs/video: the film from tools/video/promo, a song played from
+                                tools/video/make_video.sh)
   .nojekyll                     (served as it is)
 
   python3 web/make_site.py build/vavehero.fwsc VERSION OUT_DIR [--dev]
@@ -41,7 +42,8 @@ PICTURES = {"assets/vavehero-logo.png": "logo.png", "docs/screens/splash.gif": "
             "docs/screens/fw-play.png": "play.png", "docs/screens/fw-songs.png": "songs.png",
             "docs/screens/fw-results.png": "results.png", "docs/screens/fw-midi.png": "midi.png",
             "web/og.png": "og.png",                     # the link preview (web/make_og.py)
-            "docs/video/vavehero.mp4": "vavehero.mp4", "docs/video/poster.jpg": "video.jpg"}   # (tools/video)
+            "docs/video/vavehero.mp4": "vavehero.mp4", "docs/video/poster.jpg": "video.jpg",   # (tools/video)
+            "docs/video/promo.mp4": "promo.mp4", "docs/video/promo.jpg": "promo.jpg"}           # (tools/video/promo)
 
 
 def product_of(raw):
@@ -74,6 +76,13 @@ DEV_BANNER = ('<p class="early" role="note" style="border-color: var(--amber)"><
               'own FM-1. The release is on <a href="../">the main page</a>.</p>')
 
 
+def between(text, a, b):
+    """what stands between two marks, each there once"""
+    if text.count(a) != 1 or text.count(b) != 1:
+        raise SystemExit(f"web/cheat.html must hold {a} and {b} once")
+    return text[text.index(a) + len(a):text.index(b)].strip("\n")
+
+
 def main(pkg, version, out, dev=False):
     pkg, out = Path(pkg), Path(out)
     raw = pkg.read_bytes()
@@ -87,10 +96,13 @@ def main(pkg, version, out, dev=False):
                        "sha256": hashlib.sha256(raw).hexdigest(), "size": len(raw), "songs": takes_songs(version)})
     lib = "\n".join(strip_module((HERE / f).read_text(encoding="utf-8")) for f in ("fm1pkg.js", "fm1ota.js", "vhsong.js"))
     html = (HERE / "index.html").read_text(encoding="utf-8")
-    for mark in ("/*LIB*/", "/*META*/"):
+    for mark in ("/*LIB*/", "/*META*/", "/*SHEETCSS*/", "<!--SHEET-->"):
         if html.count(mark) != 1:
             raise SystemExit(f"web/index.html must hold {mark} once")
     html = html.replace("/*LIB*/", lib).replace("/*META*/", meta)
+    cheat = (HERE / "cheat.html").read_text(encoding="utf-8")      # How to play: the cheat sheet, written once
+    html = html.replace("/*SHEETCSS*/", between(cheat, "/*SHEETCSS*/", "/*END SHEETCSS*/"))
+    html = html.replace("<!--SHEET-->", between(cheat, "<!--SHEET-->", "<!--END SHEET-->"))
     n = nsong(version)
     html = html.replace("{{NSONG}}", str(n)).replace("{{NSONG_WORD}}", WORDS[n])
     if dev:

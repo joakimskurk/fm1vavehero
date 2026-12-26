@@ -9,6 +9,9 @@
 //   room; one removed
 //   the list (D22): a song moved, dragged, taken out, put back, swapped for a file, all of them; as it came again; kept
 //   when the FM-1 is switched off and on
+//   the tabs: one page, each with its own address; My songs, Install and back with the FM-1 still connected
+//   the files (D23): kept in the browser when the page is loaded again; Swap for one of them, dropped on a song, a card
+//   dragged onto one
 //   an install that stops, the FM-1 unplugged and back on a port the browser's old list lacks: Connect works, no reload
 //   the safe start (remove them all); an older VaveHero (no answer, or an older link); another firmware
 //   and a site made for a release without them (OLD_SITE_DIR, e.g. 0.5): no song library shown, nothing broken
@@ -51,6 +54,7 @@ const files = {
   'first-light.mid': readFileSync(join(ROOT, 'songs', SONG_FILES[0])),     // (FIRST LIGHT, a built-in song)
   'notes.mid': Buffer.from('these are not the notes you are looking for'),
 };
+files['dropped-one.mid'] = tune('Dropped One', 21); files['dropped-two.mid'] = tune('Dropped Two', 22);
 for (let k = 1; k <= 16; k++) files[`tune-${k}.mid`] = tune(`Tune ${k}`, k);
 const asFile = (name) => ({ name, mimeType: 'audio/midi', buffer: Buffer.from(files[name]) });
 
@@ -119,10 +123,22 @@ const connect = async (what, want = 'Connected.', ms = 15000) => {
   await page.locator('#ownGo').click();
   return until(async () => (await status()) === want && !(await page.locator('#ownGo').isDisabled()), what, ms);
 };
+const tab = async (name) => { await page.locator('.bar nav a', { hasText: name }).click(); await page.waitForTimeout(50); };
+const seen = () => page.$$eval('.tab', (ts) => ts.filter((t) => t.offsetParent).map((t) => t.id).join());
 await page.goto(url);
-await page.locator('#own').scrollIntoViewIfNeeded();
+check((await seen()) === 't-home' && (await page.title()) === 'VaveHero' && (await page.locator('.bar nav a').allTextContents()).join() === 'Home,Install,My songs,How to play', 'the tabs, Home open');
+for (const [name, id] of [['Install', 't-install'], ['How to play', 't-play'], ['My songs', 't-own']]) {
+  await tab(name);
+  check((await seen()) === id && (await page.title()) === `${name} · VaveHero` && (await page.locator('.bar nav a[aria-current]').textContent()) === name, `the tab ${name}: that one alone`);
+}
+await page.goBack();
+check(await until(async () => (await seen()) === 't-play', 'back'), 'Back: the tab before');
+check((await page.locator('#t-play .sheet .card').count()) > 8 && await page.locator('#t-play svg').first().isVisible(), 'How to play: the cheat sheet, in the page');
+for (const [hash, id, at] of [['install', 't-install'], ['songs', 't-own', '#songs'], ['video', 't-play', '#video'], ['nowhere', 't-home'], ['own', 't-own']]) {
+  await page.goto('about:blank'); await page.goto(`${url}#${hash}`);
+  check((await seen()) === id && (!at || await page.locator(at).evaluate((e) => { const r = e.getBoundingClientRect(); return r.top >= 60 && r.top < innerHeight; })), `a link to #${hash} opens ${id}`);
+}
 check(await until(async () => !(await page.locator('#ownGo').isDisabled()), 'Connect'), 'the page: Connect is there');
-check((await page.locator('a[href="#own"]:visible').count()) === 3, 'the page links to the song list: at the top, in the facts, by the songs');
 check(await connect('connected'), `connect: "${await status()}"`);
 let s = await slots();
 check((await titles()) === BUILT.join() && s[0] === '01 FIRST LIGHT EASY · built in' && s[N - 1] === `${N} YOZORA SPARK EXP · built in` &&
@@ -134,7 +150,8 @@ await page.locator('#ownFile').setInputFiles(['my-first-tune.mid', 'long-night-d
 await until(async () => (await page.locator('.song').count()) === 4, 'four cards');
 check(/The same notes to play as the built-in FIRST LIGHT\./.test(await cardMsg('first-light.mid')), 'a built-in song\'s notes: the page says so');
 check((await card('first-light.mid').getByRole('button', { name: /^Send/ }).count()) === 1, 'and it can be sent all the same');
-await card('first-light.mid').getByRole('button', { name: 'Close' }).click();
+await card('first-light.mid').getByRole('button', { name: /^Take/ }).click();
+check((await page.locator('.song').count()) === 3, 'its card taken off the page');
 check(/Could not read it: This is not a MIDI file/.test(await cardMsg('notes.mid')), 'no MIDI file: the import\'s own words');
 check(/120 BPM · 0:2\d · 32 notes to play · 1\.2 KB, 1 slot/.test(await card('MY FIRST TUNE').locator('.facts2').textContent()), 'the tune: its facts');
 await shot('picked');
@@ -175,6 +192,7 @@ await shot('changed');
 const swap = async (title, file) => {
   const pickIt = page.waitForEvent('filechooser');
   await press(title, /^Swap/);
+  if (await page.locator('#swapBox').isVisible()) await page.locator('#swapFile').click();   // (there are files here to choose: another one)
   await (await pickIt).setFiles(asFile(file));
   return until(async () => /in place of|Not saved|No room|number/.test(await card(file).locator('.msg').textContent()) && !(await page.locator('#ownGo').isDisabled()), `${title} swapped`);
 };
@@ -235,9 +253,12 @@ check(await until(async () => (await status()) === 'The original list is back.',
       await page.locator('#ownReset').isHidden(), 'back to the original list: every built-in song in its place, yours after them');
 
 // ---- Connect without loading the page again: after an install that stopped, and with the FM-1 on new ports
+await tab('Install');
+check((await page.locator('#chip').textContent()) === 'FM-1 connected', 'the Install tab: the FM-1 is still connected');
 await page.locator('#ack').check();
 await page.locator('#go').click();
 check(await until(async () => /connection was lost/.test(await page.locator('#status').textContent()), 'the install stopped'), `an install, the cable pulled: "${await page.locator('#status').textContent()}"`);
+await tab('My songs');
 check(await until(async () => !(await page.locator('#ownGo').isDisabled()), 'Connect on again', 3000), 'Connect can be pressed again after it');
 await page.evaluate(() => window.fm1Plug());
 check(await connect('connected again') && (await slots()).length === N + 17, `plugged in again, Connect: "${await status()}"`);
@@ -259,6 +280,41 @@ await fm1Line('safe 0');
 await connect('refreshed');
 check((await titles()) === BUILT.join() && /^18 of 18/.test(await free()), 'switched off and on: the built-in songs, as they came, and none of yours');
 
+// ---- the files (D23): Swap offers the ones here; a file or a card dropped on a song takes its place; they are still
+// here when the page is loaded again
+await page.setViewportSize({ width: 1240, height: 1500 });
+const where = async (title) => (await titles()).split(',').indexOf(title);
+await press('GHOST PARTY', /^Swap/);
+check(await page.locator('#swapBox').isVisible() && /^Swap GHOST PARTY for$/.test(await page.locator('#swapHead').textContent()), 'Swap: the files on the page to choose from');
+await page.locator('#swapList button', { hasText: 'MY FIRST TUNE' }).click();
+check(await until(async () => /in place of GHOST PARTY/.test(await status()), 'swapped for a card') && (await where('MY FIRST TUNE')) === BUILT.indexOf('GHOST PARTY') && await page.locator('#swapBox').isHidden(),
+      `one of them chosen: "${await status()}"`);
+await press('NEON CARRIER', /^Swap/); await page.locator('#swapNo').click();
+check(await page.locator('#swapBox').isHidden() && (await where('NEON CARRIER')) > 0, 'Cancel: nothing changed');
+const dropped = (name) => page.evaluateHandle(([n, b]) => { const d = new DataTransfer(); d.items.add(new File([Uint8Array.from(b)], n, { type: 'audio/midi' })); return d; }, [name, [...files[name]]]);
+let dt = await dropped('dropped-one.mid');
+await row('NEON CARRIER').dispatchEvent('dragover', { dataTransfer: dt });
+check(await row('NEON CARRIER').evaluate((e) => e.classList.contains('onto')), 'a file over a song: the song lights up');
+await row('NEON CARRIER').dispatchEvent('drop', { dataTransfer: dt });
+check(await until(async () => /in place of NEON CARRIER/.test(await status()), 'dropped on a song') && (await where('DROPPED ONE')) === BUILT.indexOf('NEON CARRIER'), `dropped on it: "${await status()}"`);
+const cards = await page.locator('.song').count();
+dt = await dropped('dropped-two.mid');
+await page.locator('#t-own h1').dispatchEvent('drop', { dataTransfer: dt });
+check(await until(async () => (await page.locator('.song').count()) === cards + 1, 'dropped on the page') && (await where('DROPPED TWO')) < 0, 'dropped beside the list: added to the files, not sent');
+await page.locator('.song', { hasText: 'DROPPED TWO' }).locator('.title').dragTo(row('TURBO NOIR'));
+check(await until(async () => /in place of TURBO NOIR/.test(await status()), 'the card dragged') && (await where('DROPPED TWO')) === BUILT.indexOf('TURBO NOIR'), `its card dragged onto a song: "${await status()}"`);
+await shot('wide');
+const before = await titles(), all = await page.$$eval('.song .file', (l) => l.map((x) => x.textContent).sort().join());
+await page.reload();
+check(await until(async () => (await page.$$eval('.song .file', (l) => l.map((x) => x.textContent).sort().join())) === all, 'the files again') && (await seen()) === 't-own', 'the page loaded again: the same tab, and the files are still here');
+check(await connect('connected') && (await titles()) === before && /^On the FM-1, number/.test(await cardMsg('DROPPED TWO')), `and each says where it is: "${await cardMsg('DROPPED TWO')}"`);
+const [got] = await Promise.all([page.waitForEvent('download'), card('DROPPED TWO').getByRole('button', { name: /^Download/ }).click()]);
+check(got.suggestedFilename() === 'dropped-two.mid' && Buffer.compare(readFileSync(await got.path()), Buffer.from(files['dropped-two.mid'])) === 0, 'a file downloaded: as it was picked');
+await card('DROPPED TWO').getByRole('button', { name: /^Take/ }).click();
+await page.reload();
+check(await until(async () => (await page.locator('.song').count()) > 3, 'the files again') && (await page.locator('.song', { hasText: 'DROPPED TWO' }).count()) === 0, 'one taken off the page: not kept');
+await page.setViewportSize({ width: 860, height: 1000 });
+
 // an older VaveHero (no song link) and another firmware
 await fm1Line('mute 1');
 await page.reload();
@@ -279,9 +335,11 @@ if (oldSite) {
   await new Promise((r) => old.listen(0, '127.0.0.1', r));
   await page.goto(`http://127.0.0.1:${old.address().port}/`);
   await page.waitForTimeout(500);
-  check(await page.locator('#ownSection').isHidden() && await page.locator('#ownLink').isHidden() &&
-        await page.locator('#go').isVisible() && (await page.locator('a[href="#own"]:visible').count()) === 0,
-        'a release without your songs (0.5): no song library, no link to it, Install as before');
+  let links = 0;
+  for (const t of ['Home', 'How to play', 'Install']) { await tab(t); links += await page.locator('a[href$="#own"]:visible').count(); }
+  check(links === 0 && await page.locator('#go').isVisible(), 'a release without your songs (0.5): no tab for them, no link to them, Install as before');
+  await page.goto(`http://127.0.0.1:${old.address().port}/#own`);
+  check((await seen()) === 't-home', 'and a link to them opens Home');
   old.close();
 }
 

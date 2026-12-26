@@ -76,10 +76,12 @@ Every button and knob, the scoring and the browser's keys on one page:
 The FM-1's song list is yours:
 
 1. Leave the FM-1 on its song list, connected with a USB cable.
-2. Open [the VaveHero page](https://joakimskurk.github.io/fm1vavehero/#own) in Chrome or Edge and press **Connect**. You
-   see every song on your FM-1.
-3. **Swap** any song for your own MIDI file, the built-in ones too. Or add songs, take them out, put them back and change
-   the order. The FM-1 follows as you go.
+2. Open [My songs](https://joakimskurk.github.io/fm1vavehero/#own) on the VaveHero page, in Chrome or Edge, and press
+   **Connect**. You see every song on your FM-1.
+3. **Swap** any song for your own MIDI file, the built-in ones too, or drop the file on the song. Add songs, take them
+   out, put them back and change the order. The FM-1 follows as you go.
+
+The page keeps your MIDI files in your browser for next time. Nothing is uploaded.
 
 <p align="center"><img src="docs/screens/fw-own.png" width="200" alt="The end of the song list: ADD OR SWAP SONGS AT joakimskurk.github.io/fm1vavehero"><br>
 <sub>The FM-1 says so too, at the end of its song list</sub></p>
