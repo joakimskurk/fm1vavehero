@@ -57,6 +57,9 @@ if [ -f build/vhs/song0.vhs ]; then
     run "your own songs (D20): the packed built-in songs read as the firmware's tables, the link, damaged songs played" \
         sh -c "build/kf_lib_test build/vhs build/vhs/extreme.vhs | tail -4"
 fi
+run "every release has the identity The Firmware Hub knows, FM-1_955 (D24); a dev build another" python3 -B -c "
+import sys; sys.path.insert(0, 'tools'); import build
+assert [build.identity('fm1', v) for v in ('0.5', '0.6.1', '0.7', '1.0-beta')] == ['FM-1_955'] * 4 and build.identity('fm1') == 'FM-1_950' and build.identity('smk37', '0.6.1') == 'SMK-37 Pro_956'"
 run "the app on the host: the default script" sh tests/run_host.sh
 run "a save from 0.5 (16 bests) read into 32 places: its settings and results kept, saved anew" python3 tests/kf/old_save.py
 run "the game on the host: splash, DEMO, songs, a song, MIDI MODE" sh tests/run_host.sh tests/kf/game.txt

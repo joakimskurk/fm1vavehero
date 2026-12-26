@@ -608,3 +608,15 @@ page with the song list in the middle of it, and the song list is what a player 
 
 A swap or a removal still asks before a song of the player's own leaves the FM-1 by a drop or by Remove. A built-in song
 is only hidden (D22), so it does not ask.
+
+## D24 (2026-12-26): every release has the same identity, FM-1_955
+
+**Decision.** A release's package identity is `FM-1_955`, whatever its version. It used to end in the minor version
+(`FM-1_95N`), so 0.6 came out as `FM-1_956`.
+
+The Firmware Hub offers a new release only if its identity is the one it knows the project by. For VaveHero that is
+`FM-1_955`, from 0.5, so the hub kept offering 0.5 when 0.6 came out. `FM-1_956` is also another firmware's number there
+(Alter-FM1), and so are 957 to 959.
+
+The version is still on the title screen and in the file's name. Dev builds stay `FM-1_950`. The page still knows an FM-1
+with 0.6 on it (`FM-1_956`) as VaveHero, and an update over it is as any other.

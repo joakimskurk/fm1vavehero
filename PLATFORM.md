@@ -27,7 +27,7 @@ Kept small, so a later Dinghy can be merged by diffing these files.
 | file | change |
 | --- | --- |
 | `firmware/src/dinghy.c` | renamed `vavehero.c`: the app; `APP_NAME "VAVEHERO"`, `STORE_MAGIC` "VHRO" |
-| `tools/build.py` | compiles `vavehero.c`; outputs `vavehero.*`; identity `FM-1_95N` (N = the minor version, 0 = a dev build; 95N is free in Dinghy's list); loader screen "VAVEHERO" in cyan `0x5F1F`; data family `VHERO` |
+| `tools/build.py` | compiles `vavehero.c`; outputs `vavehero.*`; identity `FM-1_955` for every release (D24), `FM-1_950` for a dev build; loader screen "VAVEHERO" in cyan `0x5F1F`; data family `VHERO` |
 | `build.sh` | a comment |
 | `tests/run_host.sh` | builds `vavehero.c` as `build/host/vavehero` |
 | `tests/run_tests.sh` | `vavehero.*` names; the SMK-37 packages' identities `_95N` |

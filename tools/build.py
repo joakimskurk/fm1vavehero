@@ -61,7 +61,8 @@ MODELS = {"pro": "SMK-37 Pro", "elite": "SMK-37 Elite", "mke": "MKE-P37"}   # sm
 DATA_FAMILY = "VHERO"               # the SMK store's owner tag (store.h): 1..7 of A-Z 0-9. Your fork: your own
 SCREEN_NAME = "VAVEHERO"            # the update loader's screen (FM-1, ldr_screen.c): the name and its colour (RGB565)
 SCREEN_COLOUR = 0x5F1F              # VaveHero cyan, #5FE3FF (the reference's P.cyan)
-PRODUCT = "FM-1_950"                # VaveHero: 95N (free in Dinghy's list; OUR_LOADER in the installer wants FM-1_9NN)
+PRODUCT = "FM-1_950"                # VaveHero's dev builds (OUR_LOADER in the installer wants FM-1_9NN)
+RELEASE = "FM-1_955"                # every release of VaveHero, whatever its version (D24): The Firmware Hub knows it by this
 VERSION = None                      # APP_VER for release builds
 
 
@@ -295,10 +296,18 @@ def mmio_check():
     return errors
 
 
+def identity(board, version=None):
+    """the package's identity: RELEASE for every FM-1 release, never another project's number (D24); a dev build ends in 0.
+    An SMK-37's follows the minor version, as Dinghy's"""
+    if version is None:
+        return BOARD_PREFIX[board] + "0"
+    return RELEASE if board == "fm1" else BOARD_PREFIX[board] + version.split(".")[1][0]
+
+
 def main():
     global PRODUCT, VERSION, BOARD, APP_SLOT
     ap = argparse.ArgumentParser()
-    ap.add_argument("--release", metavar="X.Y", help="release build: identity FM-1_95Y, version string X.Y")
+    ap.add_argument("--release", metavar="X.Y", help="release build: identity FM-1_955, version string X.Y (or X.Y.Z)")
     ap.add_argument("--board", choices=sorted(BOARD_PREFIX), default=None,
                     help="target board: fm1 (default) or smk37 (default: $BOARD, else fm1)")
     ap.add_argument("--model", choices=sorted(MODELS), default=None,
@@ -318,13 +327,13 @@ def main():
         BOARD_DEFS[BOARD] = [*BOARD_DEFS[BOARD], f'-DSMK_MODEL="{MODELS[model]}"']
         BOARD_PREFIX[BOARD] = BOARD_PREFIX[BOARD].replace(MODELS["pro"], MODELS[model])
         suffix += "-" + model
-    PRODUCT = BOARD_PREFIX[BOARD] + "0"
+    PRODUCT = identity(BOARD)
     name = f"vavehero{suffix}.fwsc"
-    if a.release:                   # one digit each: the identity has room for two (X.Y; a .Z only in the text)
+    if a.release:
         m = re.fullmatch(r"(\d)\.(\d)(\.\d)?(-[A-Za-z0-9]+)?", a.release)
         if not m:
             raise SystemExit(f"--release {a.release}: use X.Y, X.Y.Z or X.Y-suffix, one digit each")
-        PRODUCT = BOARD_PREFIX[BOARD] + m[2]
+        PRODUCT = identity(BOARD, a.release)
         VERSION = m[1] + "." + m[2] + (m[3] or "")
         name = f"vavehero-{a.release}{suffix}.fwsc"
     fm1pkg_make.SDK = a.sdk

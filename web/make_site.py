@@ -21,8 +21,8 @@
 --dev: the test page (CI puts it at /dev/: the branch's newest build, for trying it on your own FM-1 before a
 release): a banner that says so, and kept out of search engines. Nothing links to it.
 
-The package must be a VaveHero one: its identity FM-1_95N, its Felucca update loader in it (which the installer
-talks to). Made after FM-1 Clock's web/make_site.py, itself after SLOOP's (Copyright (C) 2026 Leo Kuroshita
+The package must be a VaveHero one: its identity FM-1_95N (a release FM-1_955, D24; 0.6 was FM-1_956), its Felucca
+update loader in it (which the installer talks to). Made after FM-1 Clock's web/make_site.py, itself after SLOOP's (Copyright (C) 2026 Leo Kuroshita
 (@kurogedelic), Hügelton Instruments; isod89).
 """
 import hashlib

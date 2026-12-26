@@ -18,7 +18,7 @@ jobs:
       id-token: write
       attestations: write
     with:
-      # a tag: the release package (build/vavehero-X.Y.fwsc, FM-1_95Y), then the everyday build the tests and fm1-emu
+      # a tag: the release package (build/vavehero-X.Y.fwsc, FM-1_955), then the everyday build the tests and fm1-emu
       # use (build/vavehero.fwsc and its .dis), as Dinghy's release does; only the release package is released
       build: |
         if [ "$GITHUB_REF_TYPE" = tag ]; then ./build.sh --release "${GITHUB_REF_NAME#v}"; fi
@@ -85,6 +85,9 @@ jobs:
         if: steps.pages.outputs.on == '1'
         with:
           path: _site
+          name: github-pages-${{ github.run_attempt }}   # (its own for each attempt: a job run again finds one, not two)
       - id: deploy
         if: steps.pages.outputs.on == '1'
         uses: actions/deploy-pages@v5
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
