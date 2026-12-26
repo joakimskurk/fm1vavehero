@@ -18,14 +18,16 @@ for w in k.stdout.strip().split(','):
     else: ev.append((int(t), 2, {'OCTDN': 0, 'OCTUP': 1, 'FX': 2}[what]))
 beat0 = am + ((t0 - af) / 44.1)
 if name == 'comet':
-    W = [7, 9, 11, 12, 14, 16, 18, 19, 21, 23, 24, 26]           # C4 D E F G A B C5 D E F G5
-    run = [(0,0),(.5,2),(1,4),(1.5,7),(2,9),(2.5,7),(3,4),(3.25,5),(3.5,4),(3.75,2),
-           (4,6),(4.5,4),(5,6),(5.5,8),(6,10),(6.5,8),(7,6),(7.25,7),(7.5,8),(7.75,9),
-           (8,10),(8.5,9),(9,7),(9.5,5),(10,3),(10.5,5),(11,7),(11.25,8),(11.5,9),(11.75,10),
-           (12,11),(12.25,9),(12.5,8),(12.75,7),(13,9),(13.25,8),(13.5,6),(13.75,4),(14,6),(14.5,8),(15,4)]
+    N = dict(C4=7, D4=9, E4=11, F4=12, G4=14, A4=16, Bb4=17, B4=18, C5=19, D5=21, E5=23, F5=24, G5=26)   # its keys
+    run = [(float(o), N[n]) for bar in (                         # over the solo's chords: a Bb, not a B, in the second bar
+        '0 C4  .5 E4  1 G4  1.5 C5  2 E5  2.5 C5  3 G4  3.25 A4  3.5 G4  3.75 E4',                      # C
+        '4 F4  4.5 Bb4  5 D5  5.5 Bb4  6 F5  6.5 D5  7 Bb4  7.25 C5  7.5 D5  7.75 C5',                  # Bb
+        '8 A4  8.5 C5  9 F5  9.5 C5  10 A4  10.5 F4  11 A4  11.25 C5  11.5 D5  11.75 F5',               # F
+        '12 G5  12.5 D5  12.75 B4  13 D5  13.25 B4  13.5 A4  13.75 G4  14 B4  14.5 D5  15 G5')          # G
+        for o, n in zip(bar.split()[::2], bar.split()[1::2])]
     for i, (b, k) in enumerate(run):
         on = beat0 + 512 / 44.1 + (80 + b) * 400; nxt = run[i + 1][0] if i + 1 < len(run) else b + .75
-        ev += [(round(on), 1, W[k]), (round(on + (nxt - b) * 400 * .85), 0, W[k])]
+        ev += [(round(on), 1, k), (round(on + (nxt - b) * 400 * .85), 0, k)]
 out, held = list(head), {}
 for t, kind, n in sorted(ev):
     if kind == 2: out.append(f'{t} btn {n}'); continue

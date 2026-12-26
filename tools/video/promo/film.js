@@ -6,7 +6,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { makeDevice, COLORS, keyX, LAYOUT, WHITE, KEY_Z } from './device.js';
+import { makeDevice, COLORS, keyX, keyZ, LAYOUT, WHITE } from './device.js';
 import { makeStage, makeEnv, LANE } from './stage.js';
 const Q = new URLSearchParams(location.search), W = +(Q.get('w') || 1920), H = +(Q.get('h') || 1080), FPS = +(Q.get('fps') || 30), TALL = H > W;
 const BAR = 1.6, BEAT = .4, END = 47.2;
@@ -14,7 +14,7 @@ export const EDIT = [[0, 0, 4], [4, 4, 3], [7, 11, 1], [8, 12, 12], [20, 24, 9]]
 const src = (t) => { const b = t / BAR; for (const [f, s, n] of EDIT) if (b < f + n) return (s + b - f) * BAR; return t; };
 const SONGS = [['first', 'FIRST LIGHT', 'EASY', 96], ['victory', 'VICTORY LAP', 'EASY', 96], ['bubble', 'BUBBLE HOP', 'EASY', 132], ['pixel', 'PIXEL PARADE', 'EASY', 108], ['chrome', 'CHROME HORIZON', 'MED', 104], ['mango', 'MANGO MOON', 'MED', 104], ['comet', 'COMET RALLY', 'MED', 150], ['neon', 'NEON CARRIER', 'MED', 112], ['ghost', 'GHOST PARTY', 'MED', 124], ['turbo', 'TURBO NOIR', 'HARD', 112], ['engine', 'ENGINE TOUR', 'HARD', 120], ['disco', 'DISCO VOLTAGE', 'HARD', 123], ['kirameki', 'KIRAMEKI RUSH', 'EXP', 174], ['yozora', 'YOZORA SPARK', 'EXP', 180]];
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, u) => a + (b - a) * u, out = (u) => 1 - (1 - clamp(u)) ** 3, io = (u) => { u = clamp(u); return u * u * (3 - 2 * u); }, inn = (u) => clamp(u) ** 3;
-await Promise.all([...[500, 700, 900].map((w) => document.fonts.load(w + ' 20px InterD')), document.fonts.load('italic 900 20px InterD')]);
+await Promise.all([...[500, 700, 900].map((w) => document.fonts.load(w + ' 20px InterD')), document.fonts.load('italic 900 20px InterD'), document.fonts.load('800 20px Oxanium')]);
 
 // ---- the takes
 const logs = {}, info = await (await fetch('takes/comet/info.json')).json();
@@ -25,7 +25,7 @@ busy.comet = info.beat0_ms / 1000 + 16.3 * BAR;
 const film = [];                                   // every key of the COMET RALLY take, in film seconds
 { const b0 = info.beat0_ms / 1000, open = {}, ev = []; let prev = 0;
   for (const l of (await (await fetch('takes/comet.txt')).text()).trim().split('\n')) { const [t, w, v] = l.split(' '); if (w !== 'keys') continue; const m = parseInt(v), s = t / 1000 - b0; for (let k = 0; k < 27; k++) { const a = prev >> k & 1, b = m >> k & 1; if (b && !a) open[k] = s; if (a && !b) ev.push([open[k], s, k]); } prev = m; }
-  for (const [on, off, k] of ev) for (const [f, s, n] of EDIT) if (on >= s * BAR - .03 && on < (s + n) * BAR - .03) { const lane = LAYOUT.indexOf(k), at = f * BAR + on - s * BAR; film.push({ on: at, off: Math.min(at + off - on, (f + n) * BAR), lane: (f >= 16 && f < 20) || (on >= 80 * BEAT && on < 96 * BEAT - .03) ? -1 : lane, key: k, x: keyX(k), z: KEY_Z, c: LANE[lane >= 0 ? lane : (WHITE.indexOf(k) + 4) % 8] }); }
+  for (const [on, off, k] of ev) for (const [f, s, n] of EDIT) if (on >= s * BAR - .03 && on < (s + n) * BAR - .03) { const lane = LAYOUT.indexOf(k), at = f * BAR + on - s * BAR; film.push({ on: at, off: Math.min(at + off - on, (f + n) * BAR), lane: (f >= 16 && f < 20) || (on >= 80 * BEAT && on < 96 * BEAT - .03) ? -1 : lane, key: k, x: keyX(k), z: keyZ(k), c: LANE[lane >= 0 ? lane : (WHITE.indexOf(k) + 4) % 8] }); }
   film.sort((a, b) => a.on - b.on); }
 
 // ---- the scene
@@ -85,8 +85,8 @@ async function put(n, sec) { const L = logs[n], i = clamp(Math.round(sec * fpsOf
 
 window.frame = async (n) => {
   const t = n / FPS + 1e-4, bar = t / BAR, beat = t / BEAT, bf = beat % 1, band_in = bar >= 2 && bar < 28, kick = band_in ? Math.exp(-bf * 5) : 0, F = Math.floor(bar), fu = bar - F;
-  T.clearRect(0, 0, W, H); T.globalAlpha = 1; const cx = W / 2, cy = H / 2; let flash = 0, fcol = '#ffffff', roadOn = 0, fx = 1, env = .5, led = null, wallA = 0, play = film, caK = 0, spin = 0, scroll = t * 14;
-  U.t.value = t; U.sky.value = 1; U.hue.value = 0; U.sun.value = 1; U.solo.value = 0; U.kick.value = kick; grade.uniforms.dim.value = 1; key.intensity = 1.55; key.color.set('#fff0fa'); pA.intensity = 20 * (.6 + kick); pB.intensity = 20 * (.6 + kick); pA.color.set(PINK); pB.color.set(CYAN); pA.position.set(9, 4, -4); pB.position.set(-10, 4, -3); bloom.strength = .3; cards.forEach((c) => { c.visible = false; }); st8.log = null; screenGain(1.0);
+  T.clearRect(0, 0, W, H); T.globalAlpha = 1; const cx = W / 2, cy = H / 2; let flash = 0, fcol = '#ffffff', roadOn = 0, fx = 1, env = .62, led = null, wallA = 0, play = film, caK = 0, spin = 0, scroll = t * 14;
+  U.t.value = t; U.sky.value = 1; U.hue.value = 0; U.sun.value = 1; U.solo.value = 0; U.kick.value = kick; grade.uniforms.dim.value = 1; key.intensity = 2.1; key.color.set('#fff0fa'); pA.intensity = 20 * (.6 + kick); pB.intensity = 20 * (.6 + kick); pA.color.set(PINK); pB.color.set(CYAN); pA.position.set(9, 4, -4); pB.position.set(-10, 4, -3); bloom.strength = .3; cards.forEach((c) => { c.visible = false; }); st8.log = null; screenGain(1.0);
   st8.tall = 1.55; st8.back = 1; const next = (tall, back) => { st8.tall = tall; st8.back = back; };
   let which = 'comet', sec = info.beat0_ms / 1000 + src(t);
 
@@ -132,7 +132,7 @@ window.frame = async (n) => {
     const a = (bar - F) * BAR; play = []; flash = Math.exp(-a * 9) * .7; fcol = F === 22 ? PINK : '#ffffff'; which = 'comet'; if (F === 22) { sec = 56.45 + a * .3; look([-6.0, 4.6, 2.8], [-3.4, 4.6, 1.2], io(fu), [-1.9, 1.1, -2.2], undefined, { fov: 36, k: kick, roll: -.1 + .12 * fu }); led = (k) => ((Math.floor(t * 15) + k) % 3 ? 0 : 1); big('FULL COMBO', cx, H * .84, 230 * M, a, { glow: AMBER, echo: 2 }); }
     else { sec = 59.5; look([1.6, 7.0, 4.4], [-1.5, 3.6, .1], inn(fu), [-1.7, 1.1, -2], [-2.35, 1.07, -2.75], { fov: 38, roll: .1 * (1 - fu), k: kick }); led = () => 1; flash = Math.max(flash, inn((a - 1.45) / .15)); if (a < 1.5) big('100 %', TALL ? cx : W * .74, H * (TALL ? .24 : .74), 300 * M, a - .02, { glow: CYAN, max: W * .5, alpha: clamp((1.5 - a) / .15) }); }
   } else {                                         // the end
-    const a = t - 24 * BAR, u = a / 6; flash = Math.exp(-a * 3.6); sec = .15; next(2.1, 1.4); for (const [i, x] of [28, 28.125, 28.25].entries()) if (bar >= x) flash = Math.max(flash, (i === 2 ? .55 : .3) * Math.exp(-(bar - x) * BAR * 7)); look([5, 10.8, 22.5], [0, 9.9, 20.7], out(u), [0, 1.95, 0], undefined, { fov: 33, k: .5 * kick }); led = (k) => .12 + .5 * Math.max(0, Math.sin(keyX(k) * .55 - t * 3.2)) ** 3; scroll = 24 * BAR * 14 + a * 5; key.intensity = 1.4;
+    const a = t - 24 * BAR, u = a / 6; flash = Math.exp(-a * 3.6); sec = .15; next(2.1, 1.4); for (const [i, x] of [28, 28.125, 28.25].entries()) if (bar >= x) flash = Math.max(flash, (i === 2 ? .55 : .3) * Math.exp(-(bar - x) * BAR * 7)); look([5, 10.8, 22.5], [0, 9.9, 20.7], out(u), [0, 1.95, 0], undefined, { fov: 33, k: .5 * kick }); led = (k) => .12 + .5 * Math.max(0, Math.sin(keyX(k) * .55 - t * 3.2)) ** 3; scroll = 24 * BAR * 14 + a * 5; key.intensity = 2;
     wallA = 1; setWall('logo', (x) => { const w = 2400, h = w * logo.height / logo.width; x.shadowColor = PINK; x.shadowBlur = 70; x.drawImage(logo, 80, 450 - h / 2, w, h); }, 0, TALL ? 10.8 : 5.6, -7, TALL ? 22 : 16.5, 1);
     const y = TALL ? H * .8 : H * .86; T.save(); const g = T.createLinearGradient(0, y - 190 * M, 0, y); g.addColorStop(0, 'rgba(10,2,22,0)'); g.addColorStop(.7, 'rgba(10,2,22,.86)'); g.addColorStop(1, 'rgba(10,2,22,.95)'); T.globalAlpha = clamp((a - .5) / .4); T.fillStyle = g; T.fillRect(0, y - 190 * M, W, H); T.restore();
     small(TALL ? 'FREE · OPEN SOURCE' : 'FREE · OPEN SOURCE · PLAY IT ON YOUR FM-1', cx, y - 58 * M, 44 * M, a - .8, { w: 900, sp: 5 * M, fill: CYAN }); small('joakimskurk.github.io/fm1vavehero', cx, y + 24 * M, 76 * M, a - 1.2, { w: 900 }); small('Install from your browser, or from The Firmware Hub. Not an official M-VAVE product.', cx, y + 112 * M, 27 * M, a - 1.7, { w: 500, alpha: .85 }); grade.uniforms.dim.value = 1; flash = Math.max(flash, 0);
@@ -141,8 +141,8 @@ window.frame = async (n) => {
   U.scroll.value = scroll; await put(which, sec); if (!wallA) wall.visible = wall2.visible = false;
   // the keys, as the take pressed them; their LEDs as the firmware lit them (or the light show)
   const on = new Set(); if (play.length) for (const o of play) if (t >= o.on && t < o.off) on.add(o.key); if (!play.length && st8.log && which !== 'own') for (let k = 0; k < 27; k++) if (st8.log[1] >> k & 1) on.add(k);
-  for (const d of [dev, mir]) d.keys.forEach((k, i) => { const dn = on.has(i), l = led ? led(i) : (st8.log[2] >> i & 1 ? 1 : 0); k.o.position.y = k.y - (dn ? .1 : 0); k.s.emissiveIntensity = bar < 2 ? 2.6 * l : .1 + 2.4 * Math.max(l, dn ? 1 : 0); k.m.emissive.copy(dn ? LANE[(WHITE.indexOf(i) + 4 + 8) % 8] : k.base).multiplyScalar(dn ? .85 : 0); });
-  if (!play.length && which !== 'own' && bar >= 8 && bar < 24) { const L = logs[which], f = fpsOf(which), i0 = Math.round(sec * f); play = []; for (let k = 0; k < 27; k++) if (L[i0]?.[1] >> k & 1) { let j = i0; while (j > 0 && L[j - 1][1] >> k & 1) j--; play.push({ on: t - (i0 - j) / f, off: t + .1, lane: -1, key: k, x: keyX(k), z: KEY_Z, c: LANE[(WHITE.indexOf(k) + 4) % 8] }); } }
+  for (const d of [dev, mir]) d.keys.forEach((k, i) => { const dn = on.has(i), l = led ? led(i) : (st8.log[2] >> i & 1 ? 1 : 0); k.o.position.y = k.y - (dn ? .1 : 0); k.s.emissiveIntensity = bar < 2 ? 2.6 * l : 2.6 * Math.max(l, dn ? 1 : 0); k.m.emissive.copy(dn ? LANE[(WHITE.indexOf(i) + 4 + 8) % 8] : k.base).multiplyScalar(dn ? .85 : 0); });
+  if (!play.length && which !== 'own' && bar >= 8 && bar < 24) { const L = logs[which], f = fpsOf(which), i0 = Math.round(sec * f); play = []; for (let k = 0; k < 27; k++) if (L[i0]?.[1] >> k & 1) { let j = i0; while (j > 0 && L[j - 1][1] >> k & 1) j--; play.push({ on: t - (i0 - j) / f, off: t + .1, lane: -1, key: k, x: keyX(k), z: keyZ(k), c: LANE[(WHITE.indexOf(k) + 4) % 8] }); } }
   stage.play(play, t, cam, { roadOn, fx }); S.environmentIntensity = env; grade.uniforms.fl.value = clamp(flash); grade.uniforms.fc.value.set(fcol).convertLinearToSRGB(); grade.uniforms.ca.value = .0016 + caK + .006 * Math.min(1, flash) + .0018 * kick; grade.uniforms.n.value = n % 97; if (bar >= 2) grade.uniforms.vg.value = 1; tt.needsUpdate = true;
   comp.render(); return R.domElement.toDataURL('image/jpeg', .95);
 };
